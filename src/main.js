@@ -58,6 +58,18 @@ function getLabelOptionsForTarget(targetId) {
   return targetId === INMUEBLE_PHOTO_ID ? INMUEBLE_PHOTO_LABELS : PHOTO_LABELS;
 }
 
+function updateMetaThemeColor() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const isModern = document.documentElement.getAttribute('data-style') === 'modern';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (!metaTheme) return;
+  if (isModern) {
+    metaTheme.setAttribute('content', isDark ? '#090d10' : '#0f5c5c');
+  } else {
+    metaTheme.setAttribute('content', isDark ? '#070a0d' : '#162e51');
+  }
+}
+
 function applyTheme(theme) {
   const isDark = theme === 'dark';
   if (isDark) {
@@ -70,10 +82,7 @@ function applyTheme(theme) {
     btn.textContent = isDark ? '☀️' : '🌙';
     btn.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo galpón oscuro';
   }
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) {
-    metaTheme.setAttribute('content', isDark ? '#070a0d' : '#162e51');
-  }
+  updateMetaThemeColor();
 }
 
 function toggleTheme() {
@@ -83,6 +92,32 @@ function toggleTheme() {
     localStorage.setItem('peritaje-theme', next);
   } catch (_e) {}
   applyTheme(next);
+}
+
+function applyVisualStyle(style) {
+  const isModern = style === 'modern';
+  if (isModern) {
+    document.documentElement.setAttribute('data-style', 'modern');
+  } else {
+    document.documentElement.removeAttribute('data-style');
+  }
+  const btn = document.getElementById('btn-style-toggle');
+  if (btn) {
+    btn.classList.toggle('is-modern', isModern);
+    btn.title = isModern
+      ? 'Estilo actual: Moderno (clic para volver al Clásico)'
+      : 'Estilo actual: Clásico (clic para probar Moderno)';
+  }
+  updateMetaThemeColor();
+}
+
+function toggleVisualStyle() {
+  const current = document.documentElement.getAttribute('data-style') === 'modern' ? 'modern' : 'classic';
+  const next = current === 'modern' ? 'classic' : 'modern';
+  try {
+    localStorage.setItem('peritaje-style', next);
+  } catch (_e) {}
+  applyVisualStyle(next);
 }
 
 function stopVoiceDictation() {
@@ -1112,6 +1147,10 @@ function bindEvents() {
       toggleTheme();
       return;
     }
+    if (target.id === 'btn-style-toggle') {
+      toggleVisualStyle();
+      return;
+    }
     if (target.dataset.prelabelTarget) {
       const tId = target.dataset.prelabelTarget;
       const val = target.dataset.prelabelVal;
@@ -1712,8 +1751,11 @@ async function initApp() {
   try {
     const savedTheme = localStorage.getItem('peritaje-theme');
     applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    const savedStyle = localStorage.getItem('peritaje-style');
+    applyVisualStyle(savedStyle === 'modern' ? 'modern' : 'classic');
   } catch (_e) {
     applyTheme('light');
+    applyVisualStyle('classic');
   }
   updateConnectivityIndicator();
   try {

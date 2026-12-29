@@ -15,11 +15,14 @@
   <link rel="apple-touch-icon" href="./icons/icon-192-v2.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Public+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet">
   <script>
     try {
       if (localStorage.getItem('peritaje-theme') === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
+      }
+      if (localStorage.getItem('peritaje-style') === 'modern') {
+        document.documentElement.setAttribute('data-style', 'modern');
       }
     } catch (_e) {}
   </script>
@@ -37,7 +40,16 @@
         </span>
         <span id="pending-pill" class="pending-pill">Pendientes sync: 0</span>
         <span id="save-status" class="save-status">INICIANDO DB…</span>
-        <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" title="Cambiar modo galpón oscuro / claro" aria-label="Cambiar modo claro u oscuro">🌙</button>
+        <span class="header-icon-btns">
+          <button type="button" id="btn-style-toggle" class="theme-toggle-btn" title="Cambiar estilo visual (Clásico / Moderno)" aria-label="Cambiar estilo visual">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 12 12 17 22 12"></polyline>
+              <polyline points="2 17 12 22 22 17"></polyline>
+            </svg>
+          </button>
+          <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" title="Cambiar modo galpón oscuro / claro" aria-label="Cambiar modo claro u oscuro">🌙</button>
+        </span>
       </div>
     </header>
 
