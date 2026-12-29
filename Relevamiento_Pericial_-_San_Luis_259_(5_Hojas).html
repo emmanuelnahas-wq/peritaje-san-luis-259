@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="handbook">
+  <title>Relevamiento Pericial Mecánico — San Luis 259 (Expte. 4528/26)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Handbook) */
+      --background: #ffffff;
+      --surface-container-low: #f3f2f1;
+      --surface-container: #e8e7e5;
+      --surface-container-high: #dbdad9;
+
+      /* Ink */
+      --on-surface: #0b0c0c;
+      --on-surface-variant: #505a5f;
+
+      /* Rules */
+      --outline: #0b0c0c;
+      --outline-variant: #b1b4b6;
+
+      /* Accents */
+      --primary: #162e51;
+      --on-primary: #ffffff;
+      --primary-container: #d2e2f1;
+      --on-primary-container: #0c2d4a;
+      --secondary: #4c2c92;
+      --tertiary: #1a569e;
+      --error: #d4351c;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #1a569e;
+      --data-2: #c75a0a;
+      --data-3: #28a197;
+      --data-4: #4c2c92;
+      --data-context: #b1b4b6;
+
+      /* Fonts */
+      --font-headline: 'Public Sans', sans-serif;
+      --font-body: 'Public Sans', sans-serif;
+      --font-label: 'Public Sans', sans-serif;
+
+      /* Shape */
+      --rounded: 0;
+      --rounded-lg: 0;
+      --rounded-full: 0;
+
+      /* Style effects */
+      --top-index-rule: 6px solid var(--primary);
+      --inset-rule: 5px solid var(--tertiary);
+      --error-rule: 5px solid var(--error);
+      --positive-rule: 5px solid var(--positive);
+      --button-ledge-primary: #091526;
+      --button-ledge-secondary: #858686;
+      --button-ground: 0 2px 0 var(--button-ledge-primary);
+      --button-ground-secondary: 0 2px 0 var(--button-ledge-secondary);
+      --focus-yellow: #ffdd00;
+      --focus-ring: 3px solid var(--focus-yellow);
+      --focus-bar: inset 0 0 0 2px var(--on-surface);
+      --focus-underline: 0 -2px var(--focus-yellow), 0 4px var(--on-surface);
+
+      /* Semantic */
+      --positive: #00703c;
+      --positive-container: #e6f4ea;
+      --on-positive-container: #004d29;
+      --warning: #944600;
+      --warning-container: #fff3e0;
+      --on-warning-container: #663000;
+      --error-container: #fdecea;
+      --on-error-container: #941b0c;
+      --focus: var(--focus-yellow);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+
+    .app-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 var(--space-md) var(--space-2xl);
+    }
+    .app-shell * { min-width: 0; }
+
+    /* Top Index Header (Handbook Treatment #1) */
+    .index-header {
+      border-top: var(--top-index-rule);
+      border-bottom: 1px solid var(--on-surface);
+      padding: var(--space-sm) 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .index-header-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .save-status {
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .save-status.is-saved { color: var(--positive); }
+
+    .title-block {
+      padding: var(--space-lg) 0 var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .title-block h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .title-lede {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 68ch;
+    }
+
+    /* Global Progress Strip */
+    .progress-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .progress-cell {
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .progress-cell-label {
+      display: block;
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+    .progress-cell-val {
+      display: block;
+      font-size: var(--headline-size);
+      font-weight: 800;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* 5-Sheet Navigation Bar */
+    .sheet-nav {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin: var(--space-md) 0 var(--space-lg);
+      border-bottom: 2px solid var(--on-surface);
+      padding-bottom: var(--space-sm);
+    }
+    .sheet-tab {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 2px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      font-weight: 700;
+      font-size: var(--label-size);
+      line-height: 1.2;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .sheet-tab:hover {
+      background: var(--surface-container-low);
+      border-color: var(--on-surface);
+    }
+    .sheet-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .sheet-tab:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 800;
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .sheet-tab.is-active .step-badge {
+      background: var(--background);
+      color: var(--primary);
+    }
+    .sheet-tab-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .sheet-tab-sub {
+      font-weight: 400;
+      font-size: 0.6875rem;
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Sheet Panels */
+    .sheet-panel {
+      display: none;
+    }
+    .sheet-panel.is-visible {
+      display: block;
+    }
+
+    .sheet-heading-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 2px solid var(--on-surface);
+    }
+    .sheet-heading-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 800;
+      font-size: 1rem;
+      margin-top: 2px;
+    }
+    .sheet-heading-row h2 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      line-height: 1.15;
+      margin: 0 0 var(--space-xs);
+    }
+    .sheet-heading-row p {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Section Headings */
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      margin: var(--space-lg) 0 var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    /* Inset Callout (Handbook Treatment #2) */
+    .inset {
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      margin: var(--space-md) 0;
+    }
+    .inset--error {
+      border-left: var(--error-rule);
+    }
+    .inset--positive {
+      border-left: var(--positive-rule);
+    }
+    .inset-title {
+      font-weight: 800;
+      font-size: var(--body-size);
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .inset p, .inset ul {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+    .inset ul {
+      padding-left: var(--space-lg);
+      margin-top: var(--space-xs);
+    }
+    .inset li + li {
+      margin-top: var(--space-xs);
+    }
+
+    /* Status Tags */
+    .tag {
+      display: inline-block;
+      padding: 2px var(--space-sm);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      line-height: 1.4;
+    }
+    .tag--neutral {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tag--positive {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .tag--warning {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+    }
+    .tag--error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-group--full {
+      grid-column: 1 / -1;
+    }
+    .field-label {
+      font-weight: 700;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      display: block;
+    }
+    .field-hint {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .input-control, .select-control, .textarea-control {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      line-height: 1.4;
+    }
+    .select-control {
+      padding-right: var(--space-xl);
+    }
+    .textarea-control {
+      min-height: 96px;
+      resize: vertical;
+    }
+    .input-control:focus-visible,
+    .select-control:focus-visible,
+    .textarea-control:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    /* Choice Grids (Radio/Checkboxes as 44px tactile blocks) */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .choice-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 2px solid var(--outline-variant);
+      background: var(--background);
+      cursor: pointer;
+      user-select: none;
+    }
+    .choice-item:hover {
+      border-color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+    .choice-item.is-checked {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+    .choice-item input[type="checkbox"],
+    .choice-item input[type="radio"] {
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .choice-item:focus-within {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    /* Segmented Single-Choice Bar */
+    .seg-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .seg-btn:hover {
+      background: var(--surface-container-low);
+    }
+    .seg-btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .seg-btn.is-selected-error {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .seg-btn.is-selected-positive {
+      background: var(--positive);
+      color: var(--on-primary);
+      border-color: var(--positive);
+    }
+    .seg-btn.is-selected-warning {
+      background: var(--warning);
+      color: var(--on-primary);
+      border-color: var(--warning);
+    }
+    .seg-btn:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    /* Grounded Buttons (Handbook Treatment #3) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 0;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      font-size: var(--body-size);
+      cursor: pointer;
+      box-shadow: var(--button-ground);
+      text-decoration: none;
+    }
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .btn:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+    .btn--secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      box-shadow: var(--button-ground-secondary);
+    }
+    .btn--secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn--danger {
+      background: var(--error);
+      color: var(--on-error);
+      box-shadow: var(--button-ground);
+    }
+    .btn--sm {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.875rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Toolbar for Equipment Sheets */
+    .sector-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0 var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Sector Accordion */
+    .sector-block {
+      border: 2px solid var(--on-surface);
+      margin-bottom: var(--space-md);
+      background: var(--background);
+    }
+    .sector-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 0;
+      border-bottom: 1px solid var(--outline-variant);
+      cursor: pointer;
+      text-align: left;
+    }
+    .sector-header:hover {
+      background: var(--surface-container);
+    }
+    .sector-header:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+    .sector-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sector-title {
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+    .sector-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .sector-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+    .sector-chevron {
+      font-weight: 800;
+      font-size: 1.125rem;
+      color: var(--on-surface);
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .sector-block.is-collapsed .sector-chevron {
+      transform: rotate(-90deg);
+    }
+    .sector-body {
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .sector-block.is-collapsed .sector-body {
+      display: none;
+    }
+
+    /* Equipment Item Card */
+    .eq-card {
+      border: 1px solid var(--outline-variant);
+      border-left: 5px solid var(--outline-variant);
+      background: var(--background);
+    }
+    .eq-card.is-done {
+      border-left-color: var(--positive);
+    }
+    .eq-card.is-absent {
+      border-left-color: var(--warning);
+    }
+    .eq-card.is-critical {
+      border-left-color: var(--error);
+    }
+    .eq-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .eq-header:hover {
+      background: var(--surface-container-low);
+    }
+    .eq-header:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+    .eq-header-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .eq-title {
+      font-weight: 800;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+    .eq-num {
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+      margin-right: var(--space-xs);
+    }
+    .eq-antecedent {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .eq-summary-line {
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .eq-header-badges {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .eq-body {
+      display: none;
+      padding: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+    }
+    .eq-card.is-open .eq-body {
+      display: block;
+    }
+
+    .eq-section {
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .eq-section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .eq-section-title {
+      font-weight: 800;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm);
+    }
+
+    /* Quick observation chips */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-xs);
+    }
+    .quick-chip {
+      min-height: 36px;
+      padding: 4px var(--space-sm);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quick-chip:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .quick-chip:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    /* Photo capture area */
+    .photo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+      margin-bottom: var(--space-sm);
+    }
+    .file-label-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 2px solid var(--outline);
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--on-surface);
+    }
+    .file-label-btn:hover {
+      background: var(--surface-container);
+    }
+    .file-label-btn:focus-within {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+    .sr-only-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .photo-card {
+      border: 1px solid var(--outline);
+      background: var(--background);
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .photo-thumb {
+      width: 100%;
+      height: 90px;
+      object-fit: cover;
+      background: var(--surface-container);
+      display: block;
+    }
+    .photo-meta {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      word-break: break-word;
+    }
+
+    /* Clause Cards (Hoja 4) */
+    .clause-card {
+      border: 1px solid var(--outline-variant);
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .clause-header {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .clause-header input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: var(--primary);
+    }
+    .clause-title {
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+
+    /* Summary & Data Viz (Hoja 5) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .kpi-tile {
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+    }
+    .kpi-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .kpi-num {
+      font-size: 1.75rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin: var(--space-xs) 0;
+      display: block;
+    }
+    .kpi-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      display: block;
+    }
+
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin: var(--space-md) 0 var(--space-lg);
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr) 56px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .bar-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .bar-track {
+      height: 22px;
+      background: var(--surface-container-low);
+      border-left: 2px solid var(--on-surface);
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--data-1);
+    }
+    .bar-fill--2 { background: var(--data-2); }
+    .bar-fill--3 { background: var(--data-3); }
+    .bar-fill--4 { background: var(--data-4); }
+    .bar-fill--err { background: var(--error); }
+    .bar-fill--pos { background: var(--positive); }
+    .bar-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: 2px solid var(--on-surface);
+      margin-bottom: var(--space-lg);
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .summary-table th {
+      text-align: left;
+      font-weight: 800;
+      padding: var(--space-sm);
+      border-bottom: 2px solid var(--on-surface);
+      background: var(--background);
+      white-space: nowrap;
+    }
+    .summary-table td {
+      padding: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .report-preview {
+      border: 2px solid var(--outline);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      white-space: pre-wrap;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      max-height: 360px;
+      overflow-y: auto;
+      margin-top: var(--space-sm);
+    }
+
+    .inline-feedback {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--positive-rule);
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      font-weight: 700;
+      display: none;
+    }
+    .inline-feedback.is-visible { display: block; }
+
+    /* Bottom Sheet Navigation Footer */
+    .sheet-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-xl);
+      padding-top: var(--space-md);
+      border-top: 2px solid var(--on-surface);
+    }
+
+    .collapse-inline {
+      margin-top: var(--space-sm);
+    }
+    .collapse-inline summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--tertiary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .collapse-inline summary:focus-visible {
+      outline: none;
+      background: var(--focus-yellow);
+      color: var(--on-surface);
+      box-shadow: var(--focus-underline);
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 0 var(--space-sm) var(--space-xl);
+      }
+      .progress-strip {
+        grid-template-columns: 1fr;
+      }
+      .sheet-nav {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+      }
+      .sheet-tab {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: var(--space-xs);
+      }
+      .sheet-tab-sub {
+        display: none;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .bar-row {
+        grid-template-columns: 120px minmax(0, 1fr) 40px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="index-header" aria-label="Encabezado de protocolo pericial">
+      <div class="index-header-meta">
+        <span>RELEVAMIENTO PERICIAL MECÁNICO</span>
+        <span>·</span>
+        <span>EXPTE. N.° 4528/26</span>
+        <span>·</span>
+        <span>SAN LUIS 259</span>
+      </div>
+      <span id="save-status" class="save-status">LISTO PARA REGISTRO</span>
+    </header>
+
+    <div class="title-block">
+      <h1>Inspección Pericial Panadería Calle San Luis N.° 259</h1>
+      <p class="title-lede">
+        Planilla técnica de campo para el Consultor Técnico de Parte (Ing. Mec. Carlos Emmanuel Nahas, MP COPIT 11020) — Arts. 318 inc. 3, 392 y 393 CPCCT · OGA en Documentos y Locaciones N.° 2.
+      </p>
+    </div>
+
+    <div class="progress-strip" aria-label="Estado general del relevamiento">
+      <div class="progress-cell">
+        <span class="progress-cell-label">Equipos relevados</span>
+        <span class="progress-cell-val" id="hdr-relevados">0 / 26</span>
+      </div>
+      <div class="progress-cell">
+        <span class="progress-cell-label">Sin verificación funcional</span>
+        <span class="progress-cell-val" id="hdr-imposible">0</span>
+      </div>
+      <div class="progress-cell">
+        <span class="progress-cell-label">Registros fotográficos</span>
+        <span class="progress-cell-val" id="hdr-fotos">0</span>
+      </div>
+    </div>
+
+    <nav class="sheet-nav" aria-label="Navegación por hojas del relevamiento">
+      <button type="button" class="sheet-tab is-active" id="tab-1" onclick="goToSheet(1)">
+        <span class="step-badge">1</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 1</span>
+          <span class="sheet-tab-sub">Diligencia e inmueble</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-2" onclick="goToSheet(2)">
+        <span class="step-badge">2</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 2</span>
+          <span class="sheet-tab-sub">Sectores A–C (14)</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-3" onclick="goToSheet(3)">
+        <span class="step-badge">3</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 3</span>
+          <span class="sheet-tab-sub">Sectores D–F (12)</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-4" onclick="goToSheet(4)">
+        <span class="step-badge">4</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 4</span>
+          <span class="sheet-tab-sub">Resguardo técnico</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-5" onclick="goToSheet(5)">
+        <span class="step-badge">5</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 5</span>
+          <span class="sheet-tab-sub">Resumen y reporte</span>
+        </span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- ==================== HOJA 1 ==================== -->
+      <section class="sheet-panel is-visible" id="sheet-1" aria-labelledby="h-sheet-1">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">1</span>
+          <div>
+            <h2 id="h-sheet-1">Hoja 1: Encabezado de Diligencia y Condiciones del Inmueble</h2>
+            <p>Datos procesales del acto y constatación de suministros y ambiente general al momento del ingreso.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">1.1 Datos de la diligencia y partes intervinientes</h3>
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label" for="meta-expediente">Expediente y Radicación</label>
+            <input class="input-control" type="text" id="meta-expediente" oninput="updateMeta('expediente', this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-domicilio">Domicilio y Datos Catastrales</label>
+            <input class="input-control" type="text" id="meta-domicilio" oninput="updateMeta('domicilio', this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-fecha">Fecha de Inspección</label>
+            <input class="input-control" type="date" id="meta-fecha" oninput="updateMeta('fecha', this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-hora-inicio">Hora de Inicio / Cierre</label>
+            <input class="input-control" type="text" id="meta-hora-inicio" oninput="updateMeta('horaInicio', this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-consultor">Consultor Técnico de Parte</label>
+            <input class="input-control" type="text" id="meta-consultor" oninput="updateMeta('consultor', this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-perito">Perito Oficial Designado (Nombre y Matrícula)</label>
+            <input class="input-control" type="text" id="meta-perito" oninput="updateMeta('peritoOficial', this.value)">
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="meta-asistentes">Otros asistentes en el acto (letrados, Oficial de Justicia, partes, cerrajero)</label>
+            <input class="input-control" type="text" id="meta-asistentes" oninput="updateMeta('asistentes', this.value)">
+          </div>
+        </div>
+
+        <h3 class="sub-heading">1.2 Condiciones generales del inmueble al ingreso</h3>
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label" for="env-luz">Suministro eléctrico al ingreso</label>
+            <p class="field-hint">Antecedente EDET: consumo 0 kWh (01–04/2021) y corte en Acta 10/10/2024.</p>
+            <select class="select-control" id="env-luz" onchange="updateEnv('electricidad', this.value)">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro eléctrico (cortado / sin medidor / llaves bajas)">Sin suministro eléctrico (cortado / sin medidor)</option>
+              <option value="Suministro parcial o deficiente (solo circuito monofásico)">Suministro parcial (sin fuerza motriz trifásica)</option>
+              <option value="Suministro eléctrico activo normal">Suministro eléctrico activo normal</option>
+              <option value="No verificable en el acto">No verificable en el acto</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-gas">Suministro de gas natural industrial</label>
+            <p class="field-hint">Antecedente Gasnor: deuda histórica y corte de servicio.</p>
+            <select class="select-control" id="env-gas" onchange="updateEnv('gas', this.value)">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro de gas (cortado / cepo / medidor retirado)">Sin suministro de gas (cortado / cepo / retirado)</option>
+              <option value="Llaves cerradas / sin presión verificable">Llaves cerradas / sin presión verificable</option>
+              <option value="Suministro de gas activo">Suministro de gas activo</option>
+              <option value="No verificable en el acto">No verificable en el acto</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-agua">Suministro de agua corriente</label>
+            <select class="select-control" id="env-agua" onchange="updateEnv('agua', this.value)">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro de agua">Sin suministro de agua</option>
+              <option value="Activo">Activo</option>
+              <option value="No verificable">No verificable</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-ilum">Condición de iluminación interior</label>
+            <select class="select-control" id="env-ilum" onchange="updateEnv('iluminacion', this.value)">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sectores oscuros / nula (requiere linterna para relevamiento)">Sectores oscuros / nula (requiere linterna)</option>
+              <option value="Iluminación natural parcial en frente / nula en cuadra">Iluminación natural parcial en frente / nula en cuadra</option>
+              <option value="Iluminación artificial operativa">Iluminación artificial operativa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Indicios ambientales de inactividad prolongada y estado edilicio</span>
+          <div class="choice-grid" id="env-indicios-grid"></div>
+        </div>
+
+        <div class="field-group" style="margin-top: var(--space-md);">
+          <label class="field-label" for="env-obs">Observaciones generales del local al ingreso</label>
+          <textarea class="textarea-control" id="env-obs" oninput="updateEnv('observaciones', this.value)"></textarea>
+        </div>
+
+        <details class="collapse-inline">
+          <summary>Ver antecedentes documentales para cotejo técnico en campo (2005–2026)</summary>
+          <div class="inset">
+            <p class="inset-title">Cronología y piezas de contraste en el expediente</p>
+            <ul>
+              <li><strong>Acta Notarial Marzo 2005 (Esc. Scarso):</strong> Constancia previa de máquinas ya rotas y local sin suministro eléctrico.</li>
+              <li><strong>Contrato de Locación 21/04/2008 (venc. 2011) — Anexo I:</strong> Equipos preexistentes propiedad del inmueble (Heladera vertical KIN, Sobadora PIT N.° 1.228.533, Amasadora RG, Cortadora de fiambre Braida N.° 15.824).</li>
+              <li><strong>Facturas históricas 1981–1993 y DDJJ Esc. 371/2021:</strong> Equipos con 33 a 45 años de antigüedad desde su adquisición original.</li>
+              <li><strong>Escritura N.° 451 (01/11/2020 y 16/12/2020, Esc. Graciela Nuri):</strong> Declaración jurada de Edmundo David de cierre de ESOPO S.R.L. ("se fundió y quedó sin operar", abandono de fabricación y puesta en venta de maquinarias).</li>
+              <li><strong>EDET 01–04/2021 y Acta Notarial 10/10/2024 (Esc. Muñoz, N.° 182):</strong> Consumo eléctrico 0 kWh en 2021; constatación de inmueble sin luz, gas ni agua, telarañas, filtraciones y deterioro generalizado por el paso del tiempo.</li>
+              <li><strong>Inspección Ocular Judicial 30/11/2026 (Expte. 1553/25):</strong> Oficial de Justicia constató "total estado de abandono del mismo, sin ocupantes, se observa equipamiento de comercio y maquinarias en total estado de abandono".</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="sheet-footer">
+          <span></span>
+          <button type="button" class="btn" onclick="goToSheet(2)">Continuar a Hoja 2: Sectores A–C →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 2 ==================== -->
+      <section class="sheet-panel" id="sheet-2" aria-labelledby="h-sheet-2">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">2</span>
+          <div>
+            <h2 id="h-sheet-2">Hoja 2: Relevamiento de Equipos — Sectores A, B y C</h2>
+            <p>Rubros de cocción, hornos, zorras, sobadoras, amasadoras, armadoras, batidoras y rebolladoras (14 ítems del inventario comparativo).</p>
+          </div>
+        </div>
+
+        <div class="sector-toolbar">
+          <div class="field-group">
+            <label class="field-label" for="filter-s2">Filtrar equipos en Hoja 2</label>
+            <select class="select-control" id="filter-s2" onchange="setFilter(2, this.value)">
+              <option value="all">Mostrar todos (14 ítems)</option>
+              <option value="pending">Solo pendientes de relevamiento</option>
+              <option value="done">Solo relevados</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn--secondary btn--sm" onclick="toggleAllSectors([`A`,`B`,`C`], false)">Expandir sectores</button>
+            <button type="button" class="btn btn--secondary btn--sm" onclick="toggleAllSectors([`A`,`B`,`C`], true)">Colapsar sectores</button>
+          </div>
+        </div>
+
+        <div id="sectors-sheet-2"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" onclick="goToSheet(1)">← Volver a Hoja 1</button>
+          <button type="button" class="btn" onclick="goToSheet(3)">Continuar a Hoja 3: Sectores D–F →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 3 ==================== -->
+      <section class="sheet-panel" id="sheet-3" aria-labelledby="h-sheet-3">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">3</span>
+          <div>
+            <h2 id="h-sheet-3">Hoja 3: Relevamiento de Equipos — Sectores D, E y F</h2>
+            <p>Equipos de frío y cámaras, cortadoras, ralladoras, balanzas, calefón, gastronomía menor, matafuegos y tableros eléctricos (12 ítems restantes).</p>
+          </div>
+        </div>
+
+        <div class="sector-toolbar">
+          <div class="field-group">
+            <label class="field-label" for="filter-s3">Filtrar equipos en Hoja 3</label>
+            <select class="select-control" id="filter-s3" onchange="setFilter(3, this.value)">
+              <option value="all">Mostrar todos (12 ítems)</option>
+              <option value="pending">Solo pendientes de relevamiento</option>
+              <option value="done">Solo relevados</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn--secondary btn--sm" onclick="toggleAllSectors([`D`,`E`,`F`], false)">Expandir sectores</button>
+            <button type="button" class="btn btn--secondary btn--sm" onclick="toggleAllSectors([`D`,`E`,`F`], true)">Colapsar sectores</button>
+          </div>
+        </div>
+
+        <div id="sectors-sheet-3"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" onclick="goToSheet(2)">← Volver a Hoja 2</button>
+          <button type="button" class="btn" onclick="goToSheet(4)">Continuar a Hoja 4: Resguardo Técnico →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 4 ==================== -->
+      <section class="sheet-panel" id="sheet-4" aria-labelledby="h-sheet-4">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">4</span>
+          <div>
+            <h2 id="h-sheet-4">Hoja 4: Cláusulas de Resguardo Técnico y Cierre</h2>
+            <p>Fundamentos técnicos limitativos del alcance pericial, evaluación económica de puntos de pericia y notas finales de la diligencia.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">4.1 Cláusulas de resguardo técnico para el dictamen de parte</h3>
+        <div id="clauses-container"></div>
+
+        <h3 class="sub-heading">4.2 Análisis técnico sobre puntos de pericia (Art. 318 inc. 3 CPCCT)</h3>
+        <div class="form-grid">
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-reparacion">Factibilidad técnica de presupuestar reparaciones y criterio de reposición</label>
+            <p class="field-hint">Indicar si la falta de energía/desarme impide cotizar reparaciones certeras y aclarar que la reposición debe referirse a bienes usados de similar antigüedad y tecnología (no equipos 0 km).</p>
+            <textarea class="textarea-control" id="closing-reparacion" oninput="updateClosing('reparacionNota', this.value)"></textarea>
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-perito">Observaciones sobre la actuación del Perito Oficial y reservas en el acto</label>
+            <textarea class="textarea-control" id="closing-perito" oninput="updateClosing('peritoObs', this.value)"></textarea>
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-notas">Notas generales de cierre de la diligencia</label>
+            <textarea class="textarea-control" id="closing-notas" oninput="updateClosing('notasCierre', this.value)"></textarea>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" onclick="goToSheet(3)">← Volver a Hoja 3</button>
+          <button type="button" class="btn" onclick="goToSheet(5)">Continuar a Hoja 5: Resumen y Exportación →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 5 ==================== -->
+      <section class="sheet-panel" id="sheet-5" aria-labelledby="h-sheet-5">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">5</span>
+          <div>
+            <h2 id="h-sheet-5">Hoja 5: Resumen del Relevamiento y Reporte Final</h2>
+            <p>Síntesis cuantitativa de los 26 ítems relevados, cuadro comparativo consolidado y exportación de archivos de respaldo.</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="summary-kpis"></div>
+
+        <h3 class="sub-heading">Distribución por Estado Físico y Prueba de Funcionamiento</h3>
+        <div class="bar-chart" id="summary-bars"></div>
+
+        <h3 class="sub-heading">Exportar reporte y datos de campo</h3>
+        <div class="inset">
+          <p class="inset-title">Formatos de salida disponibles</p>
+          <p>Descargue el informe técnico estructurado listo para incorporar al dictamen técnico de parte, o la planilla CSV con el detalle de los 26 ítems.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="exportTxtReport()">Descargar Informe Técnico (.TXT)</button>
+          <button type="button" class="btn btn--secondary" onclick="exportCsvReport()">Descargar Planilla (.CSV)</button>
+          <button type="button" class="btn btn--secondary" onclick="copyReportText()">Copiar texto del informe</button>
+        </div>
+        <div id="export-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+
+        <h3 class="sub-heading">Tabla consolidada de los 26 equipos del inventario comparativo</h3>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sector / Equipo</th>
+                <th>Hallado</th>
+                <th>Estado físico</th>
+                <th>Prueba funcionamiento</th>
+                <th>Signos / Faltantes</th>
+                <th class="num-col">Fotos</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Vista previa del Informe Técnico generado</h3>
+        <div class="report-preview" id="report-preview-box"></div>
+
+        <h3 class="sub-heading">Reinicio de planilla</h3>
+        <div class="inset inset--error">
+          <p class="inset-title">Borrar datos cargados</p>
+          <p>Esta acción restablece todos los campos del relevamiento a sus valores iniciales. Requiere doble confirmación.</p>
+          <div class="btn-row" style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn--danger btn--sm" id="btn-reset-all" onclick="handleResetClick(this)">Reiniciar relevamiento</button>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" onclick="goToSheet(4)">← Volver a Hoja 4</button>
+          <span></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const SECTORS = [
+      { id: `A`, sheet: 2, title: `Sector A — Hornos, Zorras y Cocción`, subtitle: `Ítems 1 al 5 · Equipos térmicos principales y carros` },
+      { id: `B`, sheet: 2, title: `Sector B — Sobadoras y Amasadoras`, subtitle: `Ítems 6 al 10 · Laminación y amasado de masa` },
+      { id: `C`, sheet: 2, title: `Sector C — Armadoras, Batidoras y Rebolladoras`, subtitle: `Ítems 11 al 14 · Armado, batido y división` },
+      { id: `D`, sheet: 3, title: `Sector D — Equipos de Frío, Cámaras y Exhibición`, subtitle: `Ítems 15 al 17 · Refrigeración y conservación` },
+      { id: `E`, sheet: 3, title: `Sector E — Cortadoras, Ralladoras, Balanzas y Térmicos`, subtitle: `Ítems 18 al 23 · Corte, pesaje y agua caliente` },
+      { id: `F`, sheet: 3, title: `Sector F — Equipos Menores, Seguridad y Tableros Eléctricos`, subtitle: `Ítems 24 al 26 · Gastronomía menor, matafuegos e instalación` }
+    ];
+
+    const EQUIPMENT_CATALOG = [
+      {
+        id: `eq-01`, num: 1, sector: `A`,
+        name: `Horno de mampostería a gas`,
+        antecedent: `Estructura fija del inmueble · Acta 2005 / Contrato 2008`,
+        detail: `Verificar estado de mampostería refractaria, quemadores, llaves de paso de gas, chimenea y tiraje.`
+      },
+      {
+        id: `eq-02`, num: 2, sector: `A`,
+        name: `Hornos rotativos (ROTAR-Balaguer, RETONDARO, Argental RAB2-4565)`,
+        antecedent: `Facturas 1981–1993 / DDJJ Esc. 371/2021`,
+        detail: `Identificar marca/modelo real existente, placa de fabricación, motorreductor, quemador, tablero eléctrico, vidrio y burletes.`
+      },
+      {
+        id: `eq-03`, num: 3, sector: `A`,
+        name: `Horno convector Turbo-hot`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Verificar presencia física, turbinas de convección, resistencias o quemador, panel de comando y cierre de puerta.`
+      },
+      {
+        id: `eq-04`, num: 4, sector: `A`,
+        name: `Horno Bumer con fermentador`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Verificar cámara de cocción superior y fermentadora inferior, generador de vapor, tableros y estado de corrosión.`
+      },
+      {
+        id: `eq-05`, num: 5, sector: `A`,
+        name: `Zorras / latas / moldes`,
+        antecedent: `Acta 2005 / Anexo I 2008 / DDJJ Esc. 371/2021`,
+        detail: `Cuantificar zorras metálicas, estado de ruedas, soldaduras y grado de oxidación/suciedad en latas y moldes.`
+      },
+      {
+        id: `eq-06`, num: 6, sector: `B`,
+        name: `Sobadora PIT N.° 1.228.533`,
+        antecedent: `PREEXISTENTE — Anexo I Contrato 2008/2011 (propiedad del local)`,
+        detail: `Cotejar placa N.° 1.228.533; relevar cilindros laminadores, engranajes, motor eléctrico, correas y resguardos.`
+      },
+      {
+        id: `eq-07`, num: 7, sector: `B`,
+        name: `Sobadoras Balaguer / Argental / MPZ`,
+        antecedent: `Facturas 1981–1993 / DDJJ Esc. 371/2021`,
+        detail: `Registrar marca y serie real presente, picaduras en rodillos, caja de reducción, mesas de apoyo y motorización.`
+      },
+      {
+        id: `eq-08`, num: 8, sector: `B`,
+        name: `Amasadoras RG y Borghi`,
+        antecedent: `Amasadora RG PREEXISTENTE Anexo I 2008/2011 · Borghi DDJJ`,
+        detail: `Diferenciar unidad RG preexistente de Borghi; verificar batea, brazo amasador, corona, sinfín y motor.`
+      },
+      {
+        id: `eq-09`, num: 9, sector: `B`,
+        name: `Amasadora Siam 9 bolsas`,
+        antecedent: `Facturas históricas 1981–1993 / DDJJ Esc. 371/2021`,
+        detail: `Equipo de gran porte y alta antigüedad; relevar batea, transmisión mecánica, tapa/reja y motor trifásico.`
+      },
+      {
+        id: `eq-10`, num: 10, sector: `B`,
+        name: `Amasadoras Balaguer / Argental MB200 / MPZ`,
+        antecedent: `Facturas 1981–1993 / DDJJ Esc. 371/2021`,
+        detail: `Identificar unidades existentes (espiral o brazo), temporizadores, tableros de mando, correas y estado de batea.`
+      },
+      {
+        id: `eq-11`, num: 11, sector: `C`,
+        name: `Armadora de pan y GT-38 / Medialunera CIM`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Inspeccionar lonas/paños transportadores (resecamiento o rotura por inactividad), rodillos de armado, tolva y motor.`
+      },
+      {
+        id: `eq-12`, num: 12, sector: `C`,
+        name: `Batidora Haward 25 lts`,
+        antecedent: `Facturas históricas / DDJJ Esc. 371/2021`,
+        detail: `Verificar existencia de bowl de acero inoxidable, paletas/batidores, caja selectora de marchas y motor.`
+      },
+      {
+        id: `eq-13`, num: 13, sector: `C`,
+        name: `Batidoras MPZ / de pie / de mano`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Consignar cantidad y tipo hallado, estado de carcasa, eje planetario, engranajes, cableado y accesorios.`
+      },
+      {
+        id: `eq-14`, num: 14, sector: `C`,
+        name: `Rebolladoras Argental / cinta / espiral y Cortadora PIT`,
+        antecedent: `Anexo I 2008 / DDJJ Esc. 371/2021`,
+        detail: `Inspeccionar divisora/cortadora PIT y rebolladora (cinta o espiral Argental), teflón, cuchillas y transmisión.`
+      },
+      {
+        id: `eq-15`, num: 15, sector: `D`,
+        name: `Heladera KIN (Acrmametic N.° 30.194) y Equipo cámara Acrmametic 1 HP`,
+        antecedent: `PREEXISTENTE — Heladera KIN Anexo I 2008/2011 · Revisar motor exterior y cables cortados`,
+        detail: `Verificar gabinete KIN, motocompresor Acrmametic N.° 30.194 y equipo exterior 1 HP (cables cortados o falta de unidad).`
+      },
+      {
+        id: `eq-16`, num: 16, sector: `D`,
+        name: `Cámaras Costan-Market / inox. 88 latas / puerta batiente`,
+        antecedent: `Acta 2005 / DDJJ Esc. 371/2021`,
+        detail: `Relevar paneles aislantes, herrajes de puerta batiente, burletes, evaporadores internos y cañerías frigoríficas.`
+      },
+      {
+        id: `eq-17`, num: 17, sector: `D`,
+        name: `Exhibidoras y Freezers (Tecwo, Gafa, Whirlpool, Glaciar / Kayiki)`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Contabilizar equipos hallados por marca, verificar vidrios, compresores, termostatos y corrosión inferior.`
+      },
+      {
+        id: `eq-18`, num: 18, sector: `E`,
+        name: `Cortadora de fiambre Braida N.° 15.824 vs. Marani`,
+        antecedent: `Braida PREEXISTENTE Anexo I 2008/2011 vs. Marani DDJJ`,
+        detail: `Cotejar placa N.° 15.824 (Braida) o eventual unidad Marani; inspeccionar cuchilla, afilador, carro y motor.`
+      },
+      {
+        id: `eq-19`, num: 19, sector: `E`,
+        name: `Ralladoras de pan PIT`,
+        antecedent: `Acta 2005 / DDJJ Esc. 371/2021`,
+        detail: `Verificar tambor rallador, tolva, motor eléctrico, ficha/cableado y grado de corrosión estructural.`
+      },
+      {
+        id: `eq-20`, num: 20, sector: `E`,
+        name: `Peladora Argental N.° 264 y Rebanadora Simpa / Descortezadora`,
+        antecedent: `Facturas históricas / DDJJ Esc. 371/2021`,
+        detail: `Cotejar placa N.° 264; revisar hojas de sierra en rebanadora Simpa, rodillos y motores.`
+      },
+      {
+        id: `eq-21`, num: 21, sector: `E`,
+        name: `Balanza Altamira 15 kg / Kretz Novel 3000`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Constatar presencia en salón de ventas, estado de display, teclado, plato inoxidable y cable de alimentación.`
+      },
+      {
+        id: `eq-22`, num: 22, sector: `E`,
+        name: `Báscula manual sin pesas`,
+        antecedent: `Acta 2005 / Inventario histórico`,
+        detail: `Verificar plataforma, brazo graduado, mecanismo de palancas y ausencia de juego de pesas.`
+      },
+      {
+        id: `eq-23`, num: 23, sector: `E`,
+        name: `Calefón Longvie 20 lts y Quemadores / Mueble latero PIT`,
+        antecedent: `Instalación inmueble / DDJJ Esc. 371/2021`,
+        detail: `Inspeccionar calefón en sanitarios/cuadra (conexiones, serpentina), quemadores sueltos y mueble latero PIT.`
+      },
+      {
+        id: `eq-24`, num: 24, sector: `F`,
+        name: `Equipos menores y gastronomía (Imepa, Lipari, Ing. Gastronómica, Micheluzzi, Sol Real, Rilo, Mónaco, Gatti, Anion)`,
+        antecedent: `DDJJ Esc. 371/2021`,
+        detail: `Detallar en observaciones los artefactos menores hallados (freidoras, anafes, extractores, mesadas, etc.) y su estado.`
+      },
+      {
+        id: `eq-25`, num: 25, sector: `F`,
+        name: `Matafuegos`,
+        antecedent: `Seguridad edilicia / Habilitación comercial`,
+        detail: `Registrar cantidad de cilindros, clase, lectura de manómetro, oblea/vencimiento de carga y manguera.`
+      },
+      {
+        id: `eq-26`, num: 26, sector: `F`,
+        name: `Tableros eléctricos trifásicos y grupo de capacitores`,
+        antecedent: `Instalación eléctrica / Acta 2005 / Acta 2024`,
+        detail: `Verificar tablero general, seccionales y banco de capacitores; relevar faltantes de térmicas, disyuntores y cables cortados.`
+      }
+    ];
+
+    const ENV_INDICIOS_OPTIONS = [
+      `Polvo espeso acumulado en superficies y motores`,
+      `Telas de araña en máquinas, techos y tableros`,
+      `Humedad ambiente / filtraciones en techos o muros`,
+      `Restos secos antiguos / grasa solidificada de larga data`,
+      `Desorden / abandono evidente sin actividad reciente`,
+      `Candados reemplazados en inspección judicial 30/11/2026`
+    ];
+
+    const SIGNS_OPTIONS = [
+      `Óxido superficial`,
+      `Corrosión profunda / picaduras`,
+      `Polvo y telas de araña`,
+      `Grasa seca / residuos antiguos`,
+      `Desgaste mecánico prolongado`,
+      `Humedad / sulfatación`
+    ];
+
+    const MISSING_OPTIONS = [
+      `Cables cortados / arrancados`,
+      `Falta motor / compresor`,
+      `Sin tablero / térmicas / contactores`,
+      `Faltan piezas / tapas / correas`,
+      `Equipo desarmado / desmantelado`,
+      `Vidrios o burletes rotos/faltantes`
+    ];
+
+    const QUICK_OBS_CHIPS = [
+      `Placa ilegible o ausente`,
+      `Corrosión compatible con >5 años de inactividad`,
+      `Preexistente Anexo I Contrato 2008`,
+      `Sin motor / cables cortados`,
+      `No hallado en el local durante el recorrido`
+    ];
+
+    const DEFAULT_CLAUSES = [
+      {
+        id: `cl-1`,
+        title: `1. Imposibilidad de pruebas dinámicas y operativas`,
+        text: `Durante el relevamiento efectuado el 29/12/2026 en calle San Luis N.° 259 se constató la ausencia de suministro eléctrico activo (fuerza motriz trifásica y monofásica) y de suministro de gas natural industrial, sumado a tableros intervenidos, faltantes de térmicas/contactores o cables cortados en distintos sectores. En consecuencia, resulta técnicamente imposible ejecutar pruebas dinámicas de marcha, verificación de motores bajo carga, encendido de quemadores o comprobación de rendimiento frigorífico.`
+      },
+      {
+        id: `cl-2`,
+        title: `2. Limitación de atribución causal y temporal`,
+        text: `La inspección practicada el 29/12/2026 permite describir el estado físico actual de los equipos, pero no resulta idónea, por sí sola, para determinar con certeza el momento exacto de ocurrencia ni la autoría de los deterioros observados. Ante la ausencia de registros históricos verificables en el acto (actas de entrega detalladas recientes, historial de mantenimientos preventivos, partes de falla), subsiste incertidumbre técnica sobre la secuencia causal.`
+      },
+      {
+        id: `cl-3`,
+        title: `3. Hipótesis alternativas e insuficiencia probatoria`,
+        text: `Los hallazgos relevados (corrosión superficial y profunda, óxido, polvo acumulado, telas de araña, desgaste mecánico severo y falta de respuesta eléctrica) resultan compatibles con escenarios concurrentes: elevada antigüedad de fabricación (facturas 1981–1993), inactividad prolongada y cese operativo desde 2020/2021, condiciones ambientales del inmueble y deficiencias operativas o de mantenimiento previas. Con los elementos constatados en el acto no es posible descartar fundadamente hipótesis alternativas ni asignar el daño de manera unívoca a una intervención específica.`
+      },
+      {
+        id: `cl-4`,
+        title: `4. Referencia al marco contractual (sin juicio jurídico)`,
+        text: `Se deja constancia técnica de la existencia de previsiones contractuales relativas al deber de conservación en cabeza del locatario (Contrato del 21/04/2008 y Anexo I), cuyo alcance y exigibilidad jurídica competen exclusivamente a V.S. Desde la óptica estrictamente de ingeniería mecánica, el informe se limita a consignar los indicios físicos compatibles o incompatibles con tareas regulares de resguardo, limpieza y mantenimiento.`
+      }
+    ];
+
+    function buildDefaultState() {
+      const equipment = {};
+      for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+        const item = EQUIPMENT_CATALOG[i];
+        equipment[item.id] = {
+          presence: ``,
+          physicalState: ``,
+          signs: [],
+          missing: [],
+          funcTest: ``,
+          photoRef: ``,
+          photoLog: [],
+          observations: ``,
+          isOpen: i === 0
+        };
+      }
+      const clauses = {};
+      for (let i = 0; i < DEFAULT_CLAUSES.length; i++) {
+        const c = DEFAULT_CLAUSES[i];
+        clauses[c.id] = { included: true, text: c.text };
+      }
+      return {
+        activeSheet: 1,
+        collapsedSectors: { A: false, B: true, C: true, D: false, E: true, F: true },
+        filters: { 2: `all`, 3: `all` },
+        meta: {
+          expediente: `Expte. N.° 4528/26 — OGA en Documentos y Locaciones N.° 2 (vinculado 1716/24 y 1553/25)`,
+          domicilio: `Calle San Luis N.° 259, San Miguel de Tucumán (Padrón 7773 · Mat. S-06286)`,
+          fecha: `2026-12-29`,
+          horaInicio: `10:00 hs — En curso`,
+          consultor: `Ing. Mec. Carlos Emmanuel Nahas — MP COPIT 11020 (CUIL 20-33971852-1)`,
+          peritoOficial: ``,
+          asistentes: ``
+        },
+        env: {
+          electricidad: ``,
+          gas: ``,
+          agua: ``,
+          iluminacion: ``,
+          indicios: [],
+          observaciones: ``
+        },
+        equipment: equipment,
+        clauses: clauses,
+        closing: {
+          reparacionNota: `Sin suministro de energía eléctrica ni gas y ante equipos desarmados o con 30–45 años de antigüedad, no resulta técnicamente riguroso presupuestar reparaciones funcionales sin previo desarme en taller. En caso de estimar valores de reposición, corresponde considerar maquinaria usada de tecnología y antigüedad equivalente (no equipos nuevos 0 km).`,
+          peritoObs: ``,
+          notasCierre: ``
+        }
+      };
+    }
+
+    let appState = buildDefaultState();
+    // Volatile in-memory store for current-session photo previews (never persisted to setAppState)
+    const photoPreviewStore = {};
+    let saveTimer = null;
+
+    function deepMergeState(saved) {
+      const def = buildDefaultState();
+      if (!saved || typeof saved !== `object`) return def;
+      const merged = {
+        activeSheet: typeof saved.activeSheet === `number` ? saved.activeSheet : def.activeSheet,
+        collapsedSectors: Object.assign({}, def.collapsedSectors, saved.collapsedSectors || {}),
+        filters: Object.assign({}, def.filters, saved.filters || {}),
+        meta: Object.assign({}, def.meta, saved.meta || {}),
+        env: Object.assign({}, def.env, saved.env || {}),
+        equipment: Object.assign({}, def.equipment),
+        clauses: Object.assign({}, def.clauses),
+        closing: Object.assign({}, def.closing, saved.closing || {})
+      };
+      if (saved.equipment && typeof saved.equipment === `object`) {
+        for (const key in def.equipment) {
+          if (saved.equipment[key]) {
+            merged.equipment[key] = Object.assign({}, def.equipment[key], saved.equipment[key]);
+          }
+        }
+      }
+      if (saved.clauses && typeof saved.clauses === `object`) {
+        for (const key in def.clauses) {
+          if (saved.clauses[key]) {
+            merged.clauses[key] = Object.assign({}, def.clauses[key], saved.clauses[key]);
+          }
+        }
+      }
+      return merged;
+    }
+
+    function scheduleSave() {
+      const statusEl = document.getElementById(`save-status`);
+      if (statusEl) {
+        statusEl.textContent = `GUARDANDO…`;
+        statusEl.classList.remove(`is-saved`);
+      }
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function () {
+        await persistStateNow();
+      }, 250);
+    }
+
+    async function persistStateNow() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+        const statusEl = document.getElementById(`save-status`);
+        if (statusEl) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, `0`);
+          const mm = String(now.getMinutes()).padStart(2, `0`);
+          statusEl.textContent = `GUARDADO ` + hh + `:` + mm;
+          statusEl.classList.add(`is-saved`);
+        }
+      } catch (e) {
+        const statusEl = document.getElementById(`save-status`);
+        if (statusEl) statusEl.textContent = `ERROR AL GUARDAR`;
+      }
+    }
+
+    function isEquipmentRelevado(eqState) {
+      if (!eqState) return false;
+      return Boolean(
+        eqState.presence ||
+        eqState.physicalState ||
+        eqState.funcTest ||
+        (eqState.signs && eqState.signs.length > 0) ||
+        (eqState.missing && eqState.missing.length > 0) ||
+        (eqState.photoLog && eqState.photoLog.length > 0) ||
+        (eqState.observations && eqState.observations.trim().length > 0)
+      );
+    }
+
+    function updateHeaderMetrics() {
+      let relevados = 0;
+      let imposible = 0;
+      let fotos = 0;
+      for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+        const st = appState.equipment[EQUIPMENT_CATALOG[i].id];
+        if (isEquipmentRelevado(st)) relevados++;
+        if (st && (st.funcTest === `Imposible verificar (sin energía/gas)` || st.funcTest === `Imposible verificar (desarmado/faltantes)`)) {
+          imposible++;
+        }
+        if (st && st.photoLog) fotos += st.photoLog.length;
+      }
+      const elRel = document.getElementById(`hdr-relevados`);
+      const elImp = document.getElementById(`hdr-imposible`);
+      const elFot = document.getElementById(`hdr-fotos`);
+      if (elRel) elRel.textContent = relevados + ` / 26`;
+      if (elImp) elImp.textContent = String(imposible);
+      if (elFot) elFot.textContent = String(fotos);
+    }
+
+    function goToSheet(num, skipSave) {
+      appState.activeSheet = num;
+      for (let i = 1; i <= 5; i++) {
+        const tab = document.getElementById(`tab-` + i);
+        const panel = document.getElementById(`sheet-` + i);
+        if (tab) {
+          if (i === num) tab.classList.add(`is-active`);
+          else tab.classList.remove(`is-active`);
+        }
+        if (panel) {
+          if (i === num) panel.classList.add(`is-visible`);
+          else panel.classList.remove(`is-visible`);
+        }
+      }
+      if (num === 5) {
+        renderSummarySheet();
+      }
+      window.scrollTo({ top: 0, behavior: `auto` });
+      if (!skipSave) scheduleSave();
+    }
+
+    function updateMeta(field, value) {
+      appState.meta[field] = value;
+      scheduleSave();
+    }
+
+    function updateEnv(field, value) {
+      appState.env[field] = value;
+      scheduleSave();
+    }
+
+    function toggleEnvIndicio(val) {
+      const idx = appState.env.indicios.indexOf(val);
+      if (idx === -1) appState.env.indicios.push(val);
+      else appState.env.indicios.splice(idx, 1);
+      renderEnvIndicios();
+      scheduleSave();
+    }
+
+    function renderEnvIndicios() {
+      const grid = document.getElementById(`env-indicios-grid`);
+      if (!grid) return;
+      let html = ``;
+      for (let i = 0; i < ENV_INDICIOS_OPTIONS.length; i++) {
+        const opt = ENV_INDICIOS_OPTIONS[i];
+        const checked = appState.env.indicios.indexOf(opt) !== -1;
+        html += `<label class="choice-item ` + (checked ? `is-checked` : ``) + `">`;
+        html += `<input type="checkbox" ` + (checked ? `checked` : ``) + ` onchange="toggleEnvIndicio('` + escapeAttr(opt) + `')">`;
+        html += `<span>` + escapeHtml(opt) + `</span>`;
+        html += `</label>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function hydrateSheet1() {
+      const setVal = function (id, val) {
+        const el = document.getElementById(id);
+        if (el) el.value = val || ``;
+      };
+      setVal(`meta-expediente`, appState.meta.expediente);
+      setVal(`meta-domicilio`, appState.meta.domicilio);
+      setVal(`meta-fecha`, appState.meta.fecha);
+      setVal(`meta-hora-inicio`, appState.meta.horaInicio);
+      setVal(`meta-consultor`, appState.meta.consultor);
+      setVal(`meta-perito`, appState.meta.peritoOficial);
+      setVal(`meta-asistentes`, appState.meta.asistentes);
+
+      setVal(`env-luz`, appState.env.electricidad);
+      setVal(`env-gas`, appState.env.gas);
+      setVal(`env-agua`, appState.env.agua);
+      setVal(`env-ilum`, appState.env.iluminacion);
+      setVal(`env-obs`, appState.env.observaciones);
+      renderEnvIndicios();
+    }
+
+    function toggleSector(sectorId) {
+      appState.collapsedSectors[sectorId] = !appState.collapsedSectors[sectorId];
+      const block = document.getElementById(`sector-block-` + sectorId);
+      if (block) {
+        if (appState.collapsedSectors[sectorId]) block.classList.add(`is-collapsed`);
+        else block.classList.remove(`is-collapsed`);
+        const btn = block.querySelector(`.sector-header`);
+        if (btn) btn.setAttribute(`aria-expanded`, appState.collapsedSectors[sectorId] ? `false` : `true`);
+      }
+      scheduleSave();
+    }
+
+    function toggleAllSectors(sectorIds, collapse) {
+      for (let i = 0; i < sectorIds.length; i++) {
+        const sid = sectorIds[i];
+        appState.collapsedSectors[sid] = collapse;
+        const block = document.getElementById(`sector-block-` + sid);
+        if (block) {
+          if (collapse) block.classList.add(`is-collapsed`);
+          else block.classList.remove(`is-collapsed`);
+          const btn = block.querySelector(`.sector-header`);
+          if (btn) btn.setAttribute(`aria-expanded`, collapse ? `false` : `true`);
+        }
+      }
+      scheduleSave();
+    }
+
+    function setFilter(sheetNum, filterVal) {
+      appState.filters[sheetNum] = filterVal;
+      renderEquipmentSheet(sheetNum);
+      scheduleSave();
+    }
+
+    function toggleEquipmentCard(eqId) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      st.isOpen = !st.isOpen;
+      const card = document.getElementById(`card-` + eqId);
+      if (card) {
+        if (st.isOpen) card.classList.add(`is-open`);
+        else card.classList.remove(`is-open`);
+        const btn = card.querySelector(`.eq-header`);
+        if (btn) btn.setAttribute(`aria-expanded`, st.isOpen ? `true` : `false`);
+      }
+      scheduleSave();
+    }
+
+    function setEqField(eqId, field, value) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      st[field] = value;
+      refreshSingleEquipmentCard(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function toggleEqArray(eqId, field, value) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      const arr = st[field] || [];
+      const idx = arr.indexOf(value);
+      if (idx === -1) arr.push(value);
+      else arr.splice(idx, 1);
+      st[field] = arr;
+      refreshSingleEquipmentCard(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function appendQuickObs(eqId, snippet) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      const current = (st.observations || ``).trim();
+      st.observations = current ? (current + ` | ` + snippet + `.`) : (snippet + `.`);
+      const ta = document.getElementById(`obs-` + eqId);
+      if (ta) ta.value = st.observations;
+      refreshCardHeaderOnly(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function handleObsInput(eqId, val) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      st.observations = val;
+      refreshCardHeaderOnly(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function handlePhotoSelect(eqId, inputEl) {
+      const files = inputEl.files;
+      if (!files || files.length === 0) return;
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      if (!photoPreviewStore[eqId]) photoPreviewStore[eqId] = [];
+      const item = EQUIPMENT_CATALOG.find(function (x) { return x.id === eqId; });
+      const eqNum = item ? String(item.num).padStart(2, `0`) : `00`;
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const seq = st.photoLog.length + 1;
+        const code = `F-` + eqNum + `.` + seq;
+        const url = URL.createObjectURL(f);
+        const now = new Date();
+        const ts = String(now.getHours()).padStart(2, `0`) + `:` + String(now.getMinutes()).padStart(2, `0`);
+        const metaObj = {
+          code: code,
+          filename: f.name,
+          sizeKB: Math.max(1, Math.round(f.size / 1024)),
+          time: ts
+        };
+        st.photoLog.push(metaObj);
+        photoPreviewStore[eqId].push({ code: code, url: url, filename: f.name, time: ts });
+      }
+      inputEl.value = ``;
+      refreshSingleEquipmentCard(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function removePhoto(eqId, idx) {
+      const st = appState.equipment[eqId];
+      if (!st || !st.photoLog) return;
+      const removed = st.photoLog.splice(idx, 1)[0];
+      if (photoPreviewStore[eqId] && removed) {
+        photoPreviewStore[eqId] = photoPreviewStore[eqId].filter(function (p) { return p.code !== removed.code; });
+      }
+      refreshSingleEquipmentCard(eqId);
+      updateHeaderMetrics();
+      scheduleSave();
+    }
+
+    function getStatusBadgeHtml(st) {
+      if (!isEquipmentRelevado(st)) {
+        return `<span class="tag tag--neutral">Pendiente</span>`;
+      }
+      if (st.presence === `No hallado en el local`) {
+        return `<span class="tag tag--warning">No hallado</span>`;
+      }
+      if (st.physicalState === `Inservible / Chatarra` || st.physicalState === `Malo`) {
+        return `<span class="tag tag--error">` + escapeHtml(st.physicalState) + `</span>`;
+      }
+      if (st.physicalState) {
+        return `<span class="tag tag--positive">` + escapeHtml(st.physicalState) + `</span>`;
+      }
+      return `<span class="tag">Relevado</span>`;
+    }
+
+    function buildCardSummaryLine(st) {
+      const parts = [];
+      if (st.presence) parts.push(st.presence);
+      if (st.physicalState) parts.push(`Estado: ` + st.physicalState);
+      if (st.funcTest) parts.push(st.funcTest);
+      if (st.photoLog && st.photoLog.length > 0) parts.push(st.photoLog.length + ` foto(s)`);
+      return parts.join(` · `);
+    }
+
+    function getCardAccentClass(st) {
+      if (!isEquipmentRelevado(st)) return ``;
+      if (st.presence === `No hallado en el local`) return `is-absent`;
+      if (st.physicalState === `Inservible / Chatarra` || st.physicalState === `Malo`) return `is-critical`;
+      return `is-done`;
+    }
+
+    function renderEquipmentCardInnerHtml(item) {
+      const st = appState.equipment[item.id];
+      const badgeHtml = getStatusBadgeHtml(st);
+      const summaryLine = buildCardSummaryLine(st);
+
+      let html = ``;
+      html += `<button type="button" class="eq-header" onclick="toggleEquipmentCard('` + item.id + `')" aria-expanded="` + (st.isOpen ? `true` : `false`) + `">`;
+      html += `  <div class="eq-header-main">`;
+      html += `    <span class="eq-title"><span class="eq-num">#` + String(item.num).padStart(2, `0`) + `</span>` + escapeHtml(item.name) + `</span>`;
+      html += `    <span class="eq-antecedent">` + escapeHtml(item.antecedent) + `</span>`;
+      if (summaryLine) {
+        html += `    <span class="eq-summary-line" id="sumline-` + item.id + `">` + escapeHtml(summaryLine) + `</span>`;
+      } else {
+        html += `    <span class="eq-summary-line" id="sumline-` + item.id + `"></span>`;
+      }
+      html += `  </div>`;
+      html += `  <div class="eq-header-badges" id="badges-` + item.id + `">` + badgeHtml + `</div>`;
+      html += `</button>`;
+
+      html += `<div class="eq-body">`;
+      html += `  <p class="field-hint" style="margin-bottom: var(--space-md);"><strong>Guía de inspección:</strong> ` + escapeHtml(item.detail) + `</p>`;
+
+      // 1. Presencia física
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">1. Constatación de existencia física</p>`;
+      html += `    <div class="seg-group">`;
+      const presOpts = [`Presente completo`, `Presente parcial / desmantelado`, `No hallado en el local`];
+      for (let i = 0; i < presOpts.length; i++) {
+        const opt = presOpts[i];
+        const sel = st.presence === opt;
+        const cls = sel ? (opt === `No hallado en el local` ? `is-selected-warning` : `is-selected`) : ``;
+        html += `<button type="button" class="seg-btn ` + cls + `" onclick="setEqField('` + item.id + `','presence','` + escapeAttr(opt) + `')">` + escapeHtml(opt) + `</button>`;
+      }
+      html += `    </div>`;
+      html += `  </div>`;
+
+      // 2. Estado físico general
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">2. Estado físico general</p>`;
+      html += `    <div class="seg-group">`;
+      const stateOpts = [
+        { val: `Bueno`, cls: `is-selected-positive` },
+        { val: `Regular`, cls: `is-selected-warning` },
+        { val: `Malo`, cls: `is-selected-error` },
+        { val: `Inservible / Chatarra`, cls: `is-selected-error` }
+      ];
+      for (let i = 0; i < stateOpts.length; i++) {
+        const opt = stateOpts[i];
+        const sel = st.physicalState === opt.val;
+        html += `<button type="button" class="seg-btn ` + (sel ? opt.cls : ``) + `" onclick="setEqField('` + item.id + `','physicalState','` + escapeAttr(opt.val) + `')">` + escapeHtml(opt.val) + `</button>`;
+      }
+      html += `    </div>`;
+      html += `  </div>`;
+
+      // 3. Signos de antigüedad o abandono
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">3. Signos de antigüedad o abandono observados</p>`;
+      html += `    <div class="choice-grid">`;
+      for (let i = 0; i < SIGNS_OPTIONS.length; i++) {
+        const opt = SIGNS_OPTIONS[i];
+        const checked = st.signs.indexOf(opt) !== -1;
+        html += `<label class="choice-item ` + (checked ? `is-checked` : ``) + `">`;
+        html += `<input type="checkbox" ` + (checked ? `checked` : ``) + ` onchange="toggleEqArray('` + item.id + `','signs','` + escapeAttr(opt) + `')">`;
+        html += `<span>` + escapeHtml(opt) + `</span>`;
+        html += `</label>`;
+      }
+      html += `    </div>`;
+      html += `  </div>`;
+
+      // 4. Faltantes o daños visibles
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">4. Faltantes o daños mecánicos / eléctricos visibles</p>`;
+      html += `    <div class="choice-grid">`;
+      for (let i = 0; i < MISSING_OPTIONS.length; i++) {
+        const opt = MISSING_OPTIONS[i];
+        const checked = st.missing.indexOf(opt) !== -1;
+        html += `<label class="choice-item ` + (checked ? `is-checked` : ``) + `">`;
+        html += `<input type="checkbox" ` + (checked ? `checked` : ``) + ` onchange="toggleEqArray('` + item.id + `','missing','` + escapeAttr(opt) + `')">`;
+        html += `<span>` + escapeHtml(opt) + `</span>`;
+        html += `</label>`;
+      }
+      html += `    </div>`;
+      html += `  </div>`;
+
+      // 5. Prueba de funcionamiento
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">5. Resultado de prueba de funcionamiento</p>`;
+      html += `    <div class="seg-group">`;
+      const funcOpts = [
+        { val: `Funciona`, cls: `is-selected-positive` },
+        { val: `No funciona`, cls: `is-selected-error` },
+        { val: `Imposible verificar (sin energía/gas)`, cls: `is-selected-warning` },
+        { val: `Imposible verificar (desarmado/faltantes)`, cls: `is-selected-warning` }
+      ];
+      for (let i = 0; i < funcOpts.length; i++) {
+        const opt = funcOpts[i];
+        const sel = st.funcTest === opt.val;
+        html += `<button type="button" class="seg-btn ` + (sel ? opt.cls : ``) + `" onclick="setEqField('` + item.id + `','funcTest','` + escapeAttr(opt.val) + `')">` + escapeHtml(opt.val) + `</button>`;
+      }
+      html += `    </div>`;
+      html += `  </div>`;
+
+      // 6. Registro fotográfico
+      html += `  <div class="eq-section">`;
+      html += `    <p class="eq-section-title">6. Registro fotográfico de la máquina</p>`;
+      html += `    <div class="photo-controls">`;
+      html += `      <label class="file-label-btn">`;
+      html += `        <span>Tomar / Adjuntar foto</span>`;
+      html += `        <input type="file" accept="image/*" multiple class="sr-only-input" onchange="handlePhotoSelect('` + item.id + `', this)">`;
+      html += `      </label>`;
+      html += `      <div class="field-group" style="flex: 1; min-width: 180px;">`;
+      html += `        <label class="field-label" for="photoref-` + item.id + `">Ref. cámara externa / secuencia</label>`;
+      html += `        <input class="input-control" type="text" id="photoref-` + item.id + `" value="` + escapeAttr(st.photoRef || ``) + `" oninput="setEqPhotoRef('` + item.id + `', this.value)">`;
+      html += `      </div>`;
+      html += `    </div>`;
+      if (st.photoLog && st.photoLog.length > 0) {
+        const previews = photoPreviewStore[item.id] || [];
+        html += `    <div class="photo-grid">`;
+        for (let p = 0; p < st.photoLog.length; p++) {
+          const pMeta = st.photoLog[p];
+          const pPrev = previews.find(function (x) { return x.code === pMeta.code; });
+          html += `      <div class="photo-card">`;
+          if (pPrev && pPrev.url) {
+            html += `        <img class="photo-thumb" src="` + pPrev.url + `" alt="Foto ` + escapeAttr(pMeta.code) + `">`;
+          } else {
+            html += `        <div class="photo-thumb" style="display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.75rem;color:var(--on-surface-variant);">` + escapeHtml(pMeta.code) + ` (en dispositivo)</div>`;
+          }
+          html += `        <span class="photo-meta"><strong>` + escapeHtml(pMeta.code) + `</strong> · ` + escapeHtml(pMeta.filename) + ` (` + pMeta.sizeKB + ` KB · ` + escapeHtml(pMeta.time) + `)</span>`;
+          html += `        <button type="button" class="btn btn--secondary btn--sm" onclick="removePhoto('` + item.id + `', ` + p + `)">Quitar</button>`;
+          html += `      </div>`;
+        }
+        html += `    </div>`;
+      } else {
+        html += `    <p class="field-hint">Sin fotografías adjuntadas aún para este equipo.</p>`;
+      }
+      html += `  </div>`;
+
+      // 7. Observaciones técnicas puntuales
+      html += `  <div class="eq-section">`;
+      html += `    <label class="field-label" for="obs-` + item.id + `">7. Observaciones técnicas puntuales</label>`;
+      html += `    <p class="field-hint" style="margin-bottom: var(--space-xs);">Inserción rápida de notas técnicas frecuentes:</p>`;
+      html += `    <div class="chip-row">`;
+      for (let q = 0; q < QUICK_OBS_CHIPS.length; q++) {
+        const chip = QUICK_OBS_CHIPS[q];
+        html += `<button type="button" class="quick-chip" onclick="appendQuickObs('` + item.id + `','` + escapeAttr(chip) + `')">+ ` + escapeHtml(chip) + `</button>`;
+      }
+      html += `    </div>`;
+      html += `    <textarea class="textarea-control" id="obs-` + item.id + `" oninput="handleObsInput('` + item.id + `', this.value)">` + escapeHtml(st.observations || ``) + `</textarea>`;
+      html += `  </div>`;
+
+      html += `</div>`;
+      return html;
+    }
+
+    function setEqPhotoRef(eqId, val) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      st.photoRef = val;
+      scheduleSave();
+    }
+
+    function refreshCardHeaderOnly(eqId) {
+      const st = appState.equipment[eqId];
+      if (!st) return;
+      const card = document.getElementById(`card-` + eqId);
+      if (card) {
+        card.className = `eq-card ` + getCardAccentClass(st) + (st.isOpen ? ` is-open` : ``);
+      }
+      const sumline = document.getElementById(`sumline-` + eqId);
+      if (sumline) sumline.textContent = buildCardSummaryLine(st);
+      const badges = document.getElementById(`badges-` + eqId);
+      if (badges) badges.innerHTML = getStatusBadgeHtml(st);
+      updateSectorCounter(eqId);
+    }
+
+    function refreshSingleEquipmentCard(eqId) {
+      const item = EQUIPMENT_CATALOG.find(function (x) { return x.id === eqId; });
+      const card = document.getElementById(`card-` + eqId);
+      if (!item || !card) return;
+      const st = appState.equipment[eqId];
+      card.className = `eq-card ` + getCardAccentClass(st) + (st.isOpen ? ` is-open` : ``);
+      card.innerHTML = renderEquipmentCardInnerHtml(item);
+      updateSectorCounter(eqId);
+    }
+
+    function updateSectorCounter(eqId) {
+      const item = EQUIPMENT_CATALOG.find(function (x) { return x.id === eqId; });
+      if (!item) return;
+      const sectorItems = EQUIPMENT_CATALOG.filter(function (x) { return x.sector === item.sector; });
+      let count = 0;
+      for (let i = 0; i < sectorItems.length; i++) {
+        if (isEquipmentRelevado(appState.equipment[sectorItems[i].id])) count++;
+      }
+      const badge = document.getElementById(`sector-badge-` + item.sector);
+      if (badge) {
+        badge.textContent = count + ` / ` + sectorItems.length + ` relevados`;
+        badge.className = `tag ` + (count === sectorItems.length ? `tag--positive` : ``);
+      }
+    }
+
+    function renderEquipmentSheet(sheetNum) {
+      const container = document.getElementById(`sectors-sheet-` + sheetNum);
+      if (!container) return;
+      const sectorsForSheet = SECTORS.filter(function (s) { return s.sheet === sheetNum; });
+      const activeFilter = appState.filters[sheetNum] || `all`;
+      const filterSelect = document.getElementById(`filter-s` + sheetNum);
+      if (filterSelect) filterSelect.value = activeFilter;
+
+      let html = ``;
+      for (let s = 0; s < sectorsForSheet.length; s++) {
+        const sec = sectorsForSheet[s];
+        const allItems = EQUIPMENT_CATALOG.filter(function (x) { return x.sector === sec.id; });
+        let doneCount = 0;
+        for (let i = 0; i < allItems.length; i++) {
+          if (isEquipmentRelevado(appState.equipment[allItems[i].id])) doneCount++;
+        }
+        const filteredItems = allItems.filter(function (x) {
+          const done = isEquipmentRelevado(appState.equipment[x.id]);
+          if (activeFilter === `pending`) return !done;
+          if (activeFilter === `done`) return done;
+          return true;
+        });
+
+        const collapsed = Boolean(appState.collapsedSectors[sec.id]);
+        html += `<div class="sector-block ` + (collapsed ? `is-collapsed` : ``) + `" id="sector-block-` + sec.id + `">`;
+        html += `  <button type="button" class="sector-header" onclick="toggleSector('` + sec.id + `')" aria-expanded="` + (collapsed ? `false` : `true`) + `">`;
+        html += `    <div class="sector-title-wrap">`;
+        html += `      <span class="sector-title">` + escapeHtml(sec.title) + `</span>`;
+        html += `      <span class="sector-sub">` + escapeHtml(sec.subtitle) + `</span>`;
+        html += `    </div>`;
+        html += `    <div class="sector-right">`;
+        html += `      <span class="tag ` + (doneCount === allItems.length ? `tag--positive` : ``) + `" id="sector-badge-` + sec.id + `">` + doneCount + ` / ` + allItems.length + ` relevados</span>`;
+        html += `      <span class="sector-chevron" aria-hidden="true">▼</span>`;
+        html += `    </div>`;
+        html += `  </button>`;
+        html += `  <div class="sector-body">`;
+        if (filteredItems.length === 0) {
+          html += `<p class="field-hint" style="padding: var(--space-sm);">No hay ítems que coincidan con el filtro seleccionado en este sector.</p>`;
+        } else {
+          for (let j = 0; j < filteredItems.length; j++) {
+            const item = filteredItems[j];
+            const st = appState.equipment[item.id];
+            html += `<div class="eq-card ` + getCardAccentClass(st) + (st.isOpen ? ` is-open` : ``) + `" id="card-` + item.id + `">`;
+            html += renderEquipmentCardInnerHtml(item);
+            html += `</div>`;
+          }
+        }
+        html += `  </div>`;
+        html += `</div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderSheet4() {
+      const container = document.getElementById(`clauses-container`);
+      if (container) {
+        let html = ``;
+        for (let i = 0; i < DEFAULT_CLAUSES.length; i++) {
+          const defC = DEFAULT_CLAUSES[i];
+          const stC = appState.clauses[defC.id] || { included: true, text: defC.text };
+          html += `<div class="clause-card">`;
+          html += `  <label class="clause-header">`;
+          html += `    <input type="checkbox" ` + (stC.included ? `checked` : ``) + ` onchange="toggleClause('` + defC.id + `', this.checked)">`;
+          html += `    <span class="clause-title">` + escapeHtml(defC.title) + `</span>`;
+          html += `  </label>`;
+          html += `  <div class="field-group">`;
+          html += `    <label class="field-label" for="cl-text-` + defC.id + `">Redacción para el informe técnico</label>`;
+          html += `    <textarea class="textarea-control" id="cl-text-` + defC.id + `" oninput="updateClauseText('` + defC.id + `', this.value)">` + escapeHtml(stC.text) + `</textarea>`;
+          html += `  </div>`;
+          html += `</div>`;
+        }
+        container.innerHTML = html;
+      }
+      const rep = document.getElementById(`closing-reparacion`);
+      const per = document.getElementById(`closing-perito`);
+      const not = document.getElementById(`closing-notas`);
+      if (rep) rep.value = appState.closing.reparacionNota || ``;
+      if (per) per.value = appState.closing.peritoObs || ``;
+      if (not) not.value = appState.closing.notasCierre || ``;
+    }
+
+    function toggleClause(id, checked) {
+      if (!appState.clauses[id]) return;
+      appState.clauses[id].included = checked;
+      scheduleSave();
+    }
+
+    function updateClauseText(id, val) {
+      if (!appState.clauses[id]) return;
+      appState.clauses[id].text = val;
+      scheduleSave();
+    }
+
+    function updateClosing(field, val) {
+      appState.closing[field] = val;
+      scheduleSave();
+    }
+
+    function computeStats() {
+      let relevados = 0;
+      let presentes = 0;
+      let noHallados = 0;
+      let maloInservible = 0;
+      let regular = 0;
+      let bueno = 0;
+      let imposibleFunc = 0;
+      let noFunc = 0;
+      let siFunc = 0;
+      let conSignosAbandono = 0;
+      let totalFotos = 0;
+
+      for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+        const st = appState.equipment[EQUIPMENT_CATALOG[i].id];
+        if (!st) continue;
+        if (isEquipmentRelevado(st)) relevados++;
+        if (st.presence === `Presente completo` || st.presence === `Presente parcial / desmantelado`) presentes++;
+        if (st.presence === `No hallado en el local`) noHallados++;
+        if (st.physicalState === `Malo` || st.physicalState === `Inservible / Chatarra`) maloInservible++;
+        if (st.physicalState === `Regular`) regular++;
+        if (st.physicalState === `Bueno`) bueno++;
+        if (st.funcTest === `Imposible verificar (sin energía/gas)` || st.funcTest === `Imposible verificar (desarmado/faltantes)`) imposibleFunc++;
+        if (st.funcTest === `No funciona`) noFunc++;
+        if (st.funcTest === `Funciona`) siFunc++;
+        if (st.signs && st.signs.length > 0) conSignosAbandono++;
+        if (st.photoLog) totalFotos += st.photoLog.length;
+      }
+
+      return {
+        total: EQUIPMENT_CATALOG.length,
+        relevados: relevados,
+        pendientes: EQUIPMENT_CATALOG.length - relevados,
+        presentes: presentes,
+        noHallados: noHallados,
+        maloInservible: maloInservible,
+        regular: regular,
+        bueno: bueno,
+        imposibleFunc: imposibleFunc,
+        noFunc: noFunc,
+        siFunc: siFunc,
+        conSignosAbandono: conSignosAbandono,
+        totalFotos: totalFotos
+      };
+    }
+
+    function renderSummarySheet() {
+      const stats = computeStats();
+      const kpisEl = document.getElementById(`summary-kpis`);
+      if (kpisEl) {
+        kpisEl.innerHTML =
+          `<div class="kpi-tile"><span class="kpi-label">Relevados</span><span class="kpi-num">` + stats.relevados + ` / 26</span><span class="kpi-desc">Pendientes: ` + stats.pendientes + ` ítems</span></div>` +
+          `<div class="kpi-tile"><span class="kpi-label">Estado Malo / Inservible</span><span class="kpi-num">` + stats.maloInservible + `</span><span class="kpi-desc">Con signos de abandono: ` + stats.conSignosAbandono + `</span></div>` +
+          `<div class="kpi-tile"><span class="kpi-label">Imposible verificar</span><span class="kpi-num">` + stats.imposibleFunc + `</span><span class="kpi-desc">Sin energía/gas o desarmado</span></div>` +
+          `<div class="kpi-tile"><span class="kpi-label">No hallados</span><span class="kpi-num">` + stats.noHallados + `</span><span class="kpi-desc">Presentes constatados: ` + stats.presentes + `</span></div>` +
+          `<div class="kpi-tile"><span class="kpi-label">Fotos registradas</span><span class="kpi-num">` + stats.totalFotos + `</span><span class="kpi-desc">En archivo del dispositivo</span></div>`;
+      }
+
+      const barsEl = document.getElementById(`summary-bars`);
+      if (barsEl) {
+        const barData = [
+          { label: `Malo / Inservible`, val: stats.maloInservible, cls: `bar-fill--err` },
+          { label: `Regular`, val: stats.regular, cls: `bar-fill--2` },
+          { label: `Bueno`, val: stats.bueno, cls: `bar-fill--pos` },
+          { label: `Imposible verificar`, val: stats.imposibleFunc, cls: `` },
+          { label: `No funciona`, val: stats.noFunc, cls: `bar-fill--4` },
+          { label: `No hallado en local`, val: stats.noHallados, cls: `bar-fill--3` }
+        ];
+        let bHtml = ``;
+        for (let i = 0; i < barData.length; i++) {
+          const pct = Math.round((barData[i].val / 26) * 100);
+          bHtml += `<div class="bar-row">`;
+          bHtml += `  <span class="bar-label">` + escapeHtml(barData[i].label) + `</span>`;
+          bHtml += `  <div class="bar-track"><div class="bar-fill ` + barData[i].cls + `" style="width:` + pct + `%;"></div></div>`;
+          bHtml += `  <span class="bar-val">` + barData[i].val + `</span>`;
+          bHtml += `</div>`;
+        }
+        barsEl.innerHTML = bHtml;
+      }
+
+      const tbody = document.getElementById(`summary-table-body`);
+      if (tbody) {
+        let tHtml = ``;
+        for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+          const item = EQUIPMENT_CATALOG[i];
+          const st = appState.equipment[item.id];
+          const detalles = [].concat(st.signs || [], st.missing || []);
+          const detallesTxt = detalles.length > 0 ? detalles.join(`; `) : `—`;
+          tHtml += `<tr>`;
+          tHtml += `  <td><strong>` + String(item.num).padStart(2, `0`) + `</strong></td>`;
+          tHtml += `  <td><strong>` + escapeHtml(item.sector) + `</strong> · ` + escapeHtml(item.name) + `</td>`;
+          tHtml += `  <td>` + escapeHtml(st.presence || `Pendiente`) + `</td>`;
+          tHtml += `  <td>` + escapeHtml(st.physicalState || `—`) + `</td>`;
+          tHtml += `  <td>` + escapeHtml(st.funcTest || `—`) + `</td>`;
+          tHtml += `  <td>` + escapeHtml(detallesTxt) + (st.observations ? `<br><em>Obs.: ` + escapeHtml(st.observations) + `</em>` : ``) + `</td>`;
+          tHtml += `  <td class="num-col">` + (st.photoLog ? st.photoLog.length : 0) + (st.photoRef ? `<br><small>` + escapeHtml(st.photoRef) + `</small>` : ``) + `</td>`;
+          tHtml += `</tr>`;
+        }
+        tbody.innerHTML = tHtml;
+      }
+
+      const preview = document.getElementById(`report-preview-box`);
+      if (preview) {
+        preview.textContent = generateFullReportText();
+      }
+    }
+
+    function generateFullReportText() {
+      const stats = computeStats();
+      const m = appState.meta;
+      const e = appState.env;
+      const lines = [];
+      lines.push(`INFORME DE RELEVAMIENTO TÉCNICO PERICIAL EN CAMPO`);
+      lines.push(`================================================================`);
+      lines.push(`Expediente: ${m.expediente}`);
+      lines.push(`Domicilio inspeccionado: ${m.domicilio}`);
+      lines.push(`Fecha y horario: ${m.fecha} | ${m.horaInicio}`);
+      lines.push(`Consultor Técnico de Parte: ${m.consultor}`);
+      lines.push(`Perito Oficial interviniente: ${m.peritoOficial || `No consignado`}`);
+      lines.push(`Otros presentes en el acto: ${m.asistentes || `No consignado`}`);
+      lines.push(``);
+      lines.push(`1. CONDICIONES GENERALES DEL INMUEBLE AL INGRESO`);
+      lines.push(`----------------------------------------------------------------`);
+      lines.push(`- Suministro eléctrico: ${e.electricidad || `No registrado`}`);
+      lines.push(`- Suministro de gas industrial: ${e.gas || `No registrado`}`);
+      lines.push(`- Suministro de agua: ${e.agua || `No registrado`}`);
+      lines.push(`- Iluminación interior: ${e.iluminacion || `No registrado`}`);
+      lines.push(`- Indicios ambientales: ${e.indicios && e.indicios.length ? e.indicios.join(`; `) : `Ninguno marcado`}`);
+      if (e.observaciones) lines.push(`- Observaciones de ingreso: ${e.observaciones}`);
+      lines.push(``);
+      lines.push(`2. SÍNTESIS CUANTITATIVA DEL INVENTARIO COMPARATIVO (26 ÍTEMS)`);
+      lines.push(`----------------------------------------------------------------`);
+      lines.push(`- Ítems relevados: ${stats.relevados} / ${stats.total}`);
+      lines.push(`- Presentes constatados: ${stats.presentes} | No hallados en el local: ${stats.noHallados}`);
+      lines.push(`- Estado Malo / Inservible: ${stats.maloInservible} | Regular: ${stats.regular} | Bueno: ${stats.bueno}`);
+      lines.push(`- Prueba funcional imposible de verificar (falta energía/gas o desarme): ${stats.imposibleFunc}`);
+      lines.push(`- Con signos de antigüedad/abandono: ${stats.conSignosAbandono}`);
+      lines.push(`- Registros fotográficos vinculados: ${stats.totalFotos}`);
+      lines.push(``);
+      lines.push(`3. DETALLE POR EQUIPO DEL INVENTARIO COMPARATIVO`);
+      lines.push(`----------------------------------------------------------------`);
+      for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+        const item = EQUIPMENT_CATALOG[i];
+        const st = appState.equipment[item.id];
+        lines.push(`[#${String(item.num).padStart(2, `0`)} · Sector ${item.sector}] ${item.name}`);
+        lines.push(`   Antecedente: ${item.antecedent}`);
+        lines.push(`   Presencia: ${st.presence || `Pendiente`} | Estado físico: ${st.physicalState || `Sin definir`} | Funcionamiento: ${st.funcTest || `Sin definir`}`);
+        lines.push(`   Signos antigüedad/abandono: ${st.signs && st.signs.length ? st.signs.join(`, `) : `Ninguno consignado`}`);
+        lines.push(`   Faltantes/daños visibles: ${st.missing && st.missing.length ? st.missing.join(`, `) : `Ninguno consignado`}`);
+        const photoCodes = st.photoLog && st.photoLog.length ? st.photoLog.map(function (p) { return p.code + ` (` + p.filename + `)`; }).join(`, `) : `Sin archivos adjuntos`;
+        lines.push(`   Fotos: ${photoCodes}` + (st.photoRef ? ` | Ref. cámara externa: ${st.photoRef}` : ``));
+        if (st.observations) lines.push(`   Observaciones técnicas: ${st.observations}`);
+        lines.push(``);
+      }
+      lines.push(`4. CLÁUSULAS DE RESGUARDO TÉCNICO`);
+      lines.push(`----------------------------------------------------------------`);
+      for (let c = 0; c < DEFAULT_CLAUSES.length; c++) {
+        const defC = DEFAULT_CLAUSES[c];
+        const stC = appState.clauses[defC.id];
+        if (stC && stC.included) {
+          lines.push(`${defC.title}`);
+          lines.push(`${stC.text}`);
+          lines.push(``);
+        }
+      }
+      lines.push(`5. ANÁLISIS SOBRE PUNTOS DE PERICIA Y CIERRE`);
+      lines.push(`----------------------------------------------------------------`);
+      lines.push(`- Reparación vs. Reposición: ${appState.closing.reparacionNota || `—`}`);
+      if (appState.closing.peritoObs) lines.push(`- Observaciones sobre actuación del Perito Oficial: ${appState.closing.peritoObs}`);
+      if (appState.closing.notasCierre) lines.push(`- Notas de cierre: ${appState.closing.notasCierre}`);
+      return lines.join(`\n`);
+    }
+
+    function generateCsvReport() {
+      const escCsv = function (val) {
+        const s = String(val == null ? `` : val).replace(/"/g, `""`);
+        return `"` + s + `"`;
+      };
+      const rows = [];
+      rows.push([`Nro`, `Sector`, `Equipo`, `Antecedente`, `Presencia`, `Estado_Fisico`, `Prueba_Funcionamiento`, `Signos_Abandono`, `Faltantes_Danos`, `Cant_Fotos`, `Ref_Fotos`, `Observaciones`].map(escCsv).join(`,`));
+      for (let i = 0; i < EQUIPMENT_CATALOG.length; i++) {
+        const item = EQUIPMENT_CATALOG[i];
+        const st = appState.equipment[item.id];
+        const photoCodes = st.photoLog && st.photoLog.length ? st.photoLog.map(function (p) { return p.code; }).join(`; `) : ``;
+        const refs = [photoCodes, st.photoRef].filter(Boolean).join(` | `);
+        rows.push([
+          item.num,
+          item.sector,
+          item.name,
+          item.antecedent,
+          st.presence || ``,
+          st.physicalState || ``,
+          st.funcTest || ``,
+          (st.signs || []).join(`; `),
+          (st.missing || []).join(`; `),
+          st.photoLog ? st.photoLog.length : 0,
+          refs,
+          st.observations || ``
+        ].map(escCsv).join(`,`));
+      }
+      return rows.join(`\n`);
+    }
+
+    function showExportFeedback(msg) {
+      const el = document.getElementById(`export-feedback`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add(`is-visible`);
+    }
+
+    function exportTxtReport() {
+      const txt = generateFullReportText();
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: txt,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `Relevamiento_Pericial_SanLuis259_29-12-2026.txt`
+        });
+        showExportFeedback(`Informe técnico (.TXT) generado y enviado para descarga.`);
+      } else {
+        showExportFeedback(`Vista previa lista (API de descarga no disponible fuera del contenedor).`);
+      }
+    }
+
+    function exportCsvReport() {
+      const csv = generateCsvReport();
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `Inventario_26_Equipos_SanLuis259.csv`
+        });
+        showExportFeedback(`Planilla comparativa (.CSV) generada y enviada para descarga.`);
+      } else {
+        showExportFeedback(`Planilla CSV generada (API de descarga no disponible fuera del contenedor).`);
+      }
+    }
+
+    async function copyReportText() {
+      const txt = generateFullReportText();
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+          await navigator.clipboard.writeText(txt);
+          showExportFeedback(`Texto completo del informe copiado al portapapeles.`);
+        } else {
+          showExportFeedback(`Portapapeles no disponible; utilice el botón Descargar Informe Técnico (.TXT).`);
+        }
+      } catch (err) {
+        showExportFeedback(`No se pudo copiar automáticamente; seleccione el texto en la vista previa o descargue el archivo .TXT.`);
+      }
+    }
+
+    async function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar: borrar todo el relevamiento`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar relevamiento`;
+      appState = buildDefaultState();
+      for (const k in photoPreviewStore) {
+        delete photoPreviewStore[k];
+      }
+      renderAll();
+      await persistStateNow();
+      showExportFeedback(`Planilla restablecida a valores iniciales.`);
+      goToSheet(1);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? `` : str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function escapeAttr(str) {
+      return String(str == null ? `` : str)
+        .replace(/&/g, `&amp;`)
+        .replace(/'/g, `&#39;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`);
+    }
+
+    function renderAll() {
+      hydrateSheet1();
+      renderEquipmentSheet(2);
+      renderEquipmentSheet(3);
+      renderSheet4();
+      updateHeaderMetrics();
+      goToSheet(appState.activeSheet || 1, true);
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            appState = deepMergeState(saved);
+          }
+        }
+      } catch (e) {
+        appState = buildDefaultState();
+      }
+      renderAll();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

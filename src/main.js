@@ -1,0 +1,1303 @@
+import './styles.css';
+import {
+  SECTORS,
+  ENV_INDICIOS_OPTIONS,
+  SIGNS_OPTIONS,
+  MISSING_OPTIONS,
+  QUICK_OBS_CHIPS,
+  PHOTO_LABELS,
+  DEFAULT_CLAUSES
+} from './data/catalog.js';
+import {
+  initDatabase,
+  loadFullState,
+  saveRelevamiento,
+  saveEquipo,
+  addCustomEquipo,
+  deleteCustomEquipo,
+  addPhotoRecord,
+  updatePhotoLabel,
+  deletePhotoRecord,
+  countPendingSync,
+  saveConfig,
+  resetRelevamientoData
+} from './db/database.js';
+import { compressImageFile } from './utils/imageCompressor.js';
+import {
+  escapeHtml,
+  isEquipmentRelevado,
+  computeStats,
+  generateFullReportText,
+  generateCsvReport,
+  generatePrintableHtmlReport,
+  generateJsonBackup,
+  downloadBlobFile
+} from './utils/reportGenerator.js';
+import { syncAllToGoogle, testGasConnection } from './services/syncService.js';
+
+let appState = null;
+let isSyncing = false;
+const photoObjectUrls = new Map();
+let relSaveTimer = null;
+
+function getPhotoUrl(photo) {
+  if (!photo || !photo.blob) return '';
+  if (!photoObjectUrls.has(photo.id)) {
+    photoObjectUrls.set(photo.id, URL.createObjectURL(photo.blob));
+  }
+  return photoObjectUrls.get(photo.id);
+}
+
+function revokePhotoUrl(photoId) {
+  const url = photoObjectUrls.get(photoId);
+  if (url) {
+    URL.revokeObjectURL(url);
+    photoObjectUrls.delete(photoId);
+  }
+}
+
+function clearAllPhotoUrls() {
+  for (const url of photoObjectUrls.values()) {
+    URL.revokeObjectURL(url);
+  }
+  photoObjectUrls.clear();
+}
+
+function setSaveStatus(text, variant = 'saved') {
+  const el = document.getElementById('save-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove('is-saved', 'is-error');
+  if (variant === 'saved') el.classList.add('is-saved');
+  if (variant === 'error') el.classList.add('is-error');
+}
+
+function markSavedNow() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  setSaveStatus(`GUARDADO LOCAL ${hh}:${mm}`, 'saved');
+}
+
+function updateConnectivityIndicator() {
+  const pill = document.getElementById('conn-pill');
+  const label = document.getElementById('conn-label');
+  if (!pill || !label) return;
+  const online = navigator.onLine;
+  pill.classList.toggle('is-online', online);
+  pill.classList.toggle('is-offline', !online);
+  label.textContent = online ? 'Online' : 'Offline (Guardado local)';
+}
+
+async function updatePendingIndicator() {
+  const pill = document.getElementById('pending-pill');
+  if (!pill) return;
+  const counts = await countPendingSync();
+  if (counts.total === 0) {
+    if (appState && appState.relevamiento && appState.relevamiento.lastSyncedAt) {
+      pill.textContent = 'Sincronizado ✓';
+      pill.classList.add('is-clean');
+    } else {
+      pill.textContent = 'Pendientes sync: 0';
+      pill.classList.remove('is-clean');
+    }
+  } else {
+    pill.textContent = `Pendientes sync: ${counts.total}`;
+    pill.classList.remove('is-clean');
+  }
+}
+
+function scheduleRelevamientoSave(markDirty = true) {
+  setSaveStatus('GUARDANDO…', 'saving');
+  if (relSaveTimer) clearTimeout(relSaveTimer);
+  relSaveTimer = setTimeout(async () => {
+    try {
+      const updated = await saveRelevamiento(
+        {
+          activeSheet: appState.relevamiento.activeSheet,
+          collapsedSectors: appState.relevamiento.collapsedSectors,
+          filters: appState.relevamiento.filters,
+          meta: appState.relevamiento.meta,
+          env: appState.relevamiento.env,
+          clauses: appState.relevamiento.clauses,
+          closing: appState.relevamiento.closing
+        },
+        markDirty
+      );
+      if (updated) appState.relevamiento = updated;
+      markSavedNow();
+      await updatePendingIndicator();
+    } catch (_err) {
+      setSaveStatus('ERROR AL GUARDAR', 'error');
+    }
+  }, 180);
+}
+
+async function persistEquipoNow(eq) {
+  setSaveStatus('GUARDANDO…', 'saving');
+  try {
+    const saved = await saveEquipo(eq, true);
+    const idx = appState.equipos.findIndex((x) => x.id === saved.id);
+    if (idx >= 0) appState.equipos[idx] = saved;
+    markSavedNow();
+    await updatePendingIndicator();
+  } catch (_err) {
+    setSaveStatus('ERROR AL GUARDAR', 'error');
+  }
+}
+
+function getEquipoById(eqId) {
+  return appState.equipos.find((x) => x.id === eqId);
+}
+
+function getFotosForEquipo(eqId) {
+  return appState.fotosByEquipo[eqId] || [];
+}
+
+function updateHeaderMetrics() {
+  const stats = computeStats(appState.equipos, appState.fotosByEquipo);
+  const elRel = document.getElementById('hdr-relevados');
+  const elImp = document.getElementById('hdr-imposible');
+  const elFot = document.getElementById('hdr-fotos');
+  if (elRel) elRel.textContent = `${stats.relevados} / ${stats.total}`;
+  if (elImp) elImp.textContent = String(stats.imposibleFunc);
+  if (elFot) elFot.textContent = String(stats.totalFotos);
+
+  // Actualizar subtítulos dinámicos de pestañas Hoja 2 y Hoja 3
+  const s2Count = appState.equipos.filter((e) => ['A', 'B', 'C'].includes(e.sector)).length;
+  const s3Count = appState.equipos.filter((e) => ['D', 'E', 'F', 'ADICIONAL'].includes(e.sector)).length;
+  const sub2 = document.getElementById('tab-sub-2');
+  const sub3 = document.getElementById('tab-sub-3');
+  if (sub2) sub2.textContent = `Sectores A–C (${s2Count})`;
+  if (sub3) sub3.textContent = `Sectores D–F (${s3Count})`;
+
+  const f2All = document.querySelector('#filter-s2 option[value="all"]');
+  const f3All = document.querySelector('#filter-s3 option[value="all"]');
+  if (f2All) f2All.textContent = `Mostrar todos (${s2Count} ítems)`;
+  if (f3All) f3All.textContent = `Mostrar todos (${s3Count} ítems)`;
+}
+
+function goToSheet(num, skipSave = false) {
+  appState.relevamiento.activeSheet = num;
+  for (let i = 1; i <= 5; i++) {
+    const tab = document.getElementById(`tab-${i}`);
+    const panel = document.getElementById(`sheet-${i}`);
+    if (tab) tab.classList.toggle('is-active', i === num);
+    if (panel) panel.classList.toggle('is-visible', i === num);
+  }
+  if (num === 5) renderSummarySheet();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (!skipSave) scheduleRelevamientoSave(false);
+}
+
+// ==================== HOJA 1 ====================
+function renderEnvIndicios() {
+  const grid = document.getElementById('env-indicios-grid');
+  if (!grid) return;
+  const selected = appState.relevamiento.env.indicios || [];
+  grid.innerHTML = ENV_INDICIOS_OPTIONS.map((opt) => {
+    const checked = selected.includes(opt);
+    return `<label class="choice-item ${checked ? 'is-checked' : ''}">
+      <input type="checkbox" data-env-indicio="${escapeHtml(opt)}" ${checked ? 'checked' : ''}>
+      <span>${escapeHtml(opt)}</span>
+    </label>`;
+  }).join('');
+}
+
+function hydrateSheet1() {
+  const m = appState.relevamiento.meta || {};
+  const e = appState.relevamiento.env || {};
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val || '';
+  };
+  setVal('meta-expediente', m.expediente);
+  setVal('meta-domicilio', m.domicilio);
+  setVal('meta-fecha', m.fecha);
+  setVal('meta-hora-inicio', m.horaInicio);
+  setVal('meta-consultor', m.consultor);
+  setVal('meta-perito', m.peritoOficial);
+  setVal('meta-asistentes', m.asistentes);
+
+  setVal('env-luz', e.electricidad);
+  setVal('env-gas', e.gas);
+  setVal('env-agua', e.agua);
+  setVal('env-ilum', e.iluminacion);
+  setVal('env-obs', e.observaciones);
+  renderEnvIndicios();
+}
+
+// ==================== HOJAS 2 y 3 ====================
+function getStatusBadgeHtml(eq, fotos) {
+  if (!isEquipmentRelevado(eq, fotos)) {
+    return `<span class="tag tag--neutral">Pendiente</span>`;
+  }
+  if (eq.presence === 'No hallado en el local') {
+    return `<span class="tag tag--warning">No hallado</span>`;
+  }
+  if (eq.physicalState === 'Inservible / Chatarra' || eq.physicalState === 'Malo') {
+    return `<span class="tag tag--error">${escapeHtml(eq.physicalState)}</span>`;
+  }
+  if (eq.physicalState) {
+    return `<span class="tag tag--positive">${escapeHtml(eq.physicalState)}</span>`;
+  }
+  return `<span class="tag">Relevado</span>`;
+}
+
+function buildCardSummaryLine(eq, fotos) {
+  const parts = [];
+  if (eq.presence) parts.push(eq.presence);
+  if (eq.physicalState) parts.push(`Estado: ${eq.physicalState}`);
+  if (eq.funcTest) parts.push(eq.funcTest);
+  if (fotos.length > 0) parts.push(`${fotos.length} foto(s)`);
+  return parts.join(' · ');
+}
+
+function getCardAccentClass(eq, fotos) {
+  if (!isEquipmentRelevado(eq, fotos)) return '';
+  if (eq.presence === 'No hallado en el local') return 'is-absent';
+  if (eq.physicalState === 'Inservible / Chatarra' || eq.physicalState === 'Malo') return 'is-critical';
+  return 'is-done';
+}
+
+function renderPhotoCardHtml(eq, p) {
+  const url = getPhotoUrl(p);
+  const labelOptions = PHOTO_LABELS.map(
+    (lbl) => `<option value="${escapeHtml(lbl)}" ${p.label === lbl ? 'selected' : ''}>${escapeHtml(lbl)}</option>`
+  ).join('');
+
+  const syncTag =
+    p.syncStatus === 'synced' && p.driveUrl
+      ? `<a class="photo-sync-tag is-synced" href="${escapeHtml(p.driveUrl)}" target="_blank" rel="noopener">En Drive ↗</a>`
+      : p.syncStatus === 'error'
+        ? `<span class="photo-sync-tag is-error" title="${escapeHtml(p.syncError || '')}">Error</span>`
+        : `<span class="photo-sync-tag">Local</span>`;
+
+  const timeStr = p.capturedAt
+    ? new Date(p.capturedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    : '';
+
+  return `<div class="photo-card">
+    <button type="button" class="photo-thumb-btn" data-zoom-photo="${escapeHtml(p.id)}" data-zoom-caption="${escapeHtml(`${p.code} · ${eq.name} (${p.label || 'General'})`)}">
+      ${url ? `<img class="photo-thumb" src="${url}" alt="Foto ${escapeHtml(p.code)}" loading="lazy">` : `<div class="photo-thumb" style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.75rem;">${escapeHtml(p.code)}</div>`}
+    </button>
+    <select class="photo-label-select" data-photo-label="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(eq.id)}" aria-label="Etiqueta de foto ${escapeHtml(p.code)}">
+      ${labelOptions}
+    </select>
+    <span class="photo-meta"><strong>${escapeHtml(p.code)}</strong> · ${p.sizeKB || '?'} KB${p.width && p.height ? ` · ${p.width}×${p.height}` : ''}${timeStr ? ` · ${timeStr}` : ''}</span>
+    <div class="photo-footer-row">
+      ${syncTag}
+      <button type="button" class="btn btn--secondary btn--sm" style="min-height:30px;padding:2px 8px;font-size:0.75rem;" data-delete-photo="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(eq.id)}">Eliminar</button>
+    </div>
+  </div>`;
+}
+
+function renderEquipmentCardInnerHtml(eq) {
+  const fotos = getFotosForEquipo(eq.id);
+  const badgeHtml = getStatusBadgeHtml(eq, fotos);
+  const summaryLine = buildCardSummaryLine(eq, fotos);
+
+  const presOpts = ['Presente completo', 'Presente parcial / desmantelado', 'No hallado en el local'];
+  const stateOpts = [
+    { val: 'Bueno', cls: 'is-selected-positive' },
+    { val: 'Regular', cls: 'is-selected-warning' },
+    { val: 'Malo', cls: 'is-selected-error' },
+    { val: 'Inservible / Chatarra', cls: 'is-selected-error' }
+  ];
+  const funcOpts = [
+    { val: 'Funciona', cls: 'is-selected-positive' },
+    { val: 'No funciona', cls: 'is-selected-error' },
+    { val: 'Imposible verificar (sin energía/gas)', cls: 'is-selected-warning' },
+    { val: 'Imposible verificar (desarmado/faltantes)', cls: 'is-selected-warning' }
+  ];
+
+  const adicBadge = eq.isAdditional ? `<span class="tag tag--additional">Adicional</span>` : '';
+
+  return `<button type="button" class="eq-header" data-toggle-card="${escapeHtml(eq.id)}" aria-expanded="${eq.isOpen ? 'true' : 'false'}">
+      <div class="eq-header-main">
+        <span class="eq-title"><span class="eq-num">#${String(eq.num).padStart(2, '0')}</span>${escapeHtml(eq.name)}</span>
+        <span class="eq-antecedent">${escapeHtml(eq.antecedent || '')}</span>
+        <span class="eq-summary-line" id="sumline-${escapeHtml(eq.id)}">${escapeHtml(summaryLine)}</span>
+      </div>
+      <div class="eq-header-badges" id="badges-${escapeHtml(eq.id)}">${adicBadge}${badgeHtml}</div>
+    </button>
+    <div class="eq-body">
+      <p class="field-hint" style="margin-bottom: var(--space-md);"><strong>Guía de inspección:</strong> ${escapeHtml(eq.detail || '')}</p>
+
+      <div class="eq-section">
+        <p class="eq-section-title">1. Constatación de existencia física</p>
+        <div class="seg-group">
+          ${presOpts
+            .map((opt) => {
+              const sel = eq.presence === opt;
+              const cls = sel ? (opt === 'No hallado en el local' ? 'is-selected-warning' : 'is-selected') : '';
+              return `<button type="button" class="seg-btn ${cls}" data-eq-set="${escapeHtml(eq.id)}" data-field="presence" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">2. Estado físico general</p>
+        <div class="seg-group">
+          ${stateOpts
+            .map((opt) => {
+              const sel = eq.physicalState === opt.val;
+              return `<button type="button" class="seg-btn ${sel ? opt.cls : ''}" data-eq-set="${escapeHtml(eq.id)}" data-field="physicalState" data-val="${escapeHtml(opt.val)}">${escapeHtml(opt.val)}</button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">3. Signos de antigüedad o abandono observados</p>
+        <div class="choice-grid">
+          ${SIGNS_OPTIONS.map((opt) => {
+            const checked = (eq.signs || []).includes(opt);
+            return `<label class="choice-item ${checked ? 'is-checked' : ''}">
+              <input type="checkbox" data-eq-toggle="${escapeHtml(eq.id)}" data-field="signs" data-val="${escapeHtml(opt)}" ${checked ? 'checked' : ''}>
+              <span>${escapeHtml(opt)}</span>
+            </label>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">4. Faltantes o daños mecánicos / eléctricos visibles</p>
+        <div class="choice-grid">
+          ${MISSING_OPTIONS.map((opt) => {
+            const checked = (eq.missing || []).includes(opt);
+            return `<label class="choice-item ${checked ? 'is-checked' : ''}">
+              <input type="checkbox" data-eq-toggle="${escapeHtml(eq.id)}" data-field="missing" data-val="${escapeHtml(opt)}" ${checked ? 'checked' : ''}>
+              <span>${escapeHtml(opt)}</span>
+            </label>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">5. Resultado de prueba de funcionamiento</p>
+        <div class="seg-group">
+          ${funcOpts
+            .map((opt) => {
+              const sel = eq.funcTest === opt.val;
+              return `<button type="button" class="seg-btn ${sel ? opt.cls : ''}" data-eq-set="${escapeHtml(eq.id)}" data-field="funcTest" data-val="${escapeHtml(opt.val)}">${escapeHtml(opt.val)}</button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">6. Galería fotográfica de la máquina (${fotos.length})</p>
+        <p class="field-hint" style="margin-bottom: var(--space-sm);">Cada foto se comprime automáticamente en el dispositivo (máx. 1600 px, JPEG 0.8) y se guarda en IndexedDB.</p>
+        <div class="photo-controls">
+          <label class="file-label-btn file-label-btn--primary">
+            <span>Sacar foto (Cámara)</span>
+            <input type="file" accept="image/*" capture="environment" class="sr-only-input" data-photo-input="${escapeHtml(eq.id)}">
+          </label>
+          <label class="file-label-btn">
+            <span>Subir fotos (Galería)</span>
+            <input type="file" accept="image/*" multiple class="sr-only-input" data-photo-input="${escapeHtml(eq.id)}">
+          </label>
+          <div class="field-group" style="flex: 1; min-width: 180px;">
+            <label class="field-label" for="photoref-${escapeHtml(eq.id)}">Ref. cámara externa / secuencia</label>
+            <input class="input-control" type="text" id="photoref-${escapeHtml(eq.id)}" data-eq-photoref="${escapeHtml(eq.id)}" value="${escapeHtml(eq.photoRef || '')}">
+          </div>
+        </div>
+        <div id="photo-status-${escapeHtml(eq.id)}" class="field-hint" style="display:none;color:var(--primary);font-weight:700;"></div>
+        ${
+          fotos.length > 0
+            ? `<div class="photo-grid">${fotos.map((p) => renderPhotoCardHtml(eq, p)).join('')}</div>`
+            : `<p class="field-hint">Sin fotografías adjuntadas aún para este equipo.</p>`
+        }
+      </div>
+
+      <div class="eq-section">
+        <label class="field-label" for="obs-${escapeHtml(eq.id)}">7. Observaciones técnicas puntuales</label>
+        <p class="field-hint" style="margin-bottom: var(--space-xs);">Inserción rápida de notas técnicas frecuentes:</p>
+        <div class="chip-row">
+          ${QUICK_OBS_CHIPS.map(
+            (chip) => `<button type="button" class="quick-chip" data-quick-obs="${escapeHtml(eq.id)}" data-chip="${escapeHtml(chip)}">+ ${escapeHtml(chip)}</button>`
+          ).join('')}
+        </div>
+        <textarea class="textarea-control" id="obs-${escapeHtml(eq.id)}" data-eq-obs="${escapeHtml(eq.id)}">${escapeHtml(eq.observations || '')}</textarea>
+      </div>
+
+      ${
+        eq.isAdditional
+          ? `<div class="eq-section" style="border-bottom:0;padding-bottom:0;">
+              <button type="button" class="btn btn--danger btn--sm" data-delete-eq="${escapeHtml(eq.id)}">Eliminar equipo adicional</button>
+            </div>`
+          : ''
+      }
+    </div>`;
+}
+
+function updateSectorCounter(sectorId) {
+  const sectorItems = appState.equipos.filter((x) => x.sector === sectorId);
+  const doneCount = sectorItems.filter((x) => isEquipmentRelevado(x, getFotosForEquipo(x.id))).length;
+  const badge = document.getElementById(`sector-badge-${sectorId}`);
+  if (badge) {
+    badge.textContent = `${doneCount} / ${sectorItems.length} relevados`;
+    badge.className = `tag ${sectorItems.length > 0 && doneCount === sectorItems.length ? 'tag--positive' : ''}`;
+  }
+}
+
+function refreshCardHeaderOnly(eqId) {
+  const eq = getEquipoById(eqId);
+  if (!eq) return;
+  const fotos = getFotosForEquipo(eqId);
+  const card = document.getElementById(`card-${eqId}`);
+  if (card) {
+    card.className = `eq-card ${getCardAccentClass(eq, fotos)}${eq.isOpen ? ' is-open' : ''}`;
+  }
+  const sumline = document.getElementById(`sumline-${eqId}`);
+  if (sumline) sumline.textContent = buildCardSummaryLine(eq, fotos);
+  const badges = document.getElementById(`badges-${eqId}`);
+  if (badges) {
+    badges.innerHTML = `${eq.isAdditional ? '<span class="tag tag--additional">Adicional</span>' : ''}${getStatusBadgeHtml(eq, fotos)}`;
+  }
+  updateSectorCounter(eq.sector);
+}
+
+function refreshSingleEquipmentCard(eqId) {
+  const eq = getEquipoById(eqId);
+  const card = document.getElementById(`card-${eqId}`);
+  if (!eq || !card) return;
+  const fotos = getFotosForEquipo(eqId);
+  card.className = `eq-card ${getCardAccentClass(eq, fotos)}${eq.isOpen ? ' is-open' : ''}`;
+  card.innerHTML = renderEquipmentCardInnerHtml(eq);
+  updateSectorCounter(eq.sector);
+}
+
+function renderEquipmentSheet(sheetNum) {
+  const container = document.getElementById(`sectors-sheet-${sheetNum}`);
+  if (!container) return;
+
+  const sectorsForSheet = SECTORS.filter((s) => s.sheet === sheetNum);
+  const activeFilter = (appState.relevamiento.filters && appState.relevamiento.filters[sheetNum]) || 'all';
+  const filterSelect = document.getElementById(`filter-s${sheetNum}`);
+  if (filterSelect) filterSelect.value = activeFilter;
+
+  const html = sectorsForSheet
+    .map((sec) => {
+      const allItems = appState.equipos.filter((x) => x.sector === sec.id);
+      if (sec.isAdditionalSector && allItems.length === 0) {
+        return `<div class="sector-block sector-block--additional ${appState.relevamiento.collapsedSectors[sec.id] ? 'is-collapsed' : ''}" id="sector-block-${sec.id}">
+          <button type="button" class="sector-header" data-toggle-sector="${sec.id}" aria-expanded="${appState.relevamiento.collapsedSectors[sec.id] ? 'false' : 'true'}">
+            <div class="sector-title-wrap">
+              <span class="sector-title">${escapeHtml(sec.title)}</span>
+              <span class="sector-sub">${escapeHtml(sec.subtitle)}</span>
+            </div>
+            <div class="sector-right">
+              <span class="tag tag--neutral" id="sector-badge-${sec.id}">0 ítems</span>
+              <span class="sector-chevron" aria-hidden="true">▼</span>
+            </div>
+          </button>
+          <div class="sector-body">
+            <p class="field-hint" style="padding: var(--space-sm);">Aún no se agregaron equipos adicionales. Use el botón <strong>+ Agregar equipo adicional</strong> para registrar maquinaria no incluida en el inventario base.</p>
+          </div>
+        </div>`;
+      }
+
+      const doneCount = allItems.filter((x) => isEquipmentRelevado(x, getFotosForEquipo(x.id))).length;
+      const filteredItems = allItems.filter((x) => {
+        const done = isEquipmentRelevado(x, getFotosForEquipo(x.id));
+        if (activeFilter === 'pending') return !done;
+        if (activeFilter === 'done') return done;
+        return true;
+      });
+      const collapsed = Boolean(appState.relevamiento.collapsedSectors[sec.id]);
+
+      return `<div class="sector-block ${sec.isAdditionalSector ? 'sector-block--additional' : ''} ${collapsed ? 'is-collapsed' : ''}" id="sector-block-${sec.id}">
+        <button type="button" class="sector-header" data-toggle-sector="${sec.id}" aria-expanded="${collapsed ? 'false' : 'true'}">
+          <div class="sector-title-wrap">
+            <span class="sector-title">${escapeHtml(sec.title)}</span>
+            <span class="sector-sub">${escapeHtml(sec.subtitle)}</span>
+          </div>
+          <div class="sector-right">
+            <span class="tag ${allItems.length > 0 && doneCount === allItems.length ? 'tag--positive' : ''}" id="sector-badge-${sec.id}">${doneCount} / ${allItems.length} relevados</span>
+            <span class="sector-chevron" aria-hidden="true">▼</span>
+          </div>
+        </button>
+        <div class="sector-body">
+          ${
+            filteredItems.length === 0
+              ? `<p class="field-hint" style="padding: var(--space-sm);">No hay ítems que coincidan con el filtro seleccionado en este sector.</p>`
+              : filteredItems
+                  .map((eq) => {
+                    const fotos = getFotosForEquipo(eq.id);
+                    return `<div class="eq-card ${getCardAccentClass(eq, fotos)}${eq.isOpen ? ' is-open' : ''}" id="card-${escapeHtml(eq.id)}">${renderEquipmentCardInnerHtml(eq)}</div>`;
+                  })
+                  .join('')
+          }
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  container.innerHTML = html;
+}
+
+// ==================== HOJA 4 ====================
+function renderSheet4() {
+  const container = document.getElementById('clauses-container');
+  if (container) {
+    container.innerHTML = DEFAULT_CLAUSES.map((defC) => {
+      const stC = (appState.relevamiento.clauses && appState.relevamiento.clauses[defC.id]) || {
+        included: true,
+        text: defC.text
+      };
+      return `<div class="clause-card">
+        <label class="clause-header">
+          <input type="checkbox" data-clause-toggle="${defC.id}" ${stC.included ? 'checked' : ''}>
+          <span class="clause-title">${escapeHtml(defC.title)}</span>
+        </label>
+        <div class="field-group">
+          <label class="field-label" for="cl-text-${defC.id}">Redacción para el informe técnico</label>
+          <textarea class="textarea-control" id="cl-text-${defC.id}" data-clause-text="${defC.id}">${escapeHtml(stC.text)}</textarea>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  const c = appState.relevamiento.closing || {};
+  const rep = document.getElementById('closing-reparacion');
+  const per = document.getElementById('closing-perito');
+  const not = document.getElementById('closing-notas');
+  if (rep) rep.value = c.reparacionNota || '';
+  if (per) per.value = c.peritoObs || '';
+  if (not) not.value = c.notasCierre || '';
+}
+
+// ==================== HOJA 5 ====================
+function hydrateSyncConfig() {
+  const cfg = appState.config || {};
+  const urlEl = document.getElementById('cfg-gas-url');
+  const tokEl = document.getElementById('cfg-gas-token');
+  const batEl = document.getElementById('cfg-batch-size');
+  if (urlEl) urlEl.value = cfg.gasUrl || '';
+  if (tokEl) tokEl.value = cfg.authToken || '';
+  if (batEl) batEl.value = String(cfg.batchSize || 2);
+}
+
+function renderSyncLinks() {
+  const container = document.getElementById('sync-links');
+  if (!container) return;
+  const r = appState.relevamiento;
+  const links = [];
+  if (r.driveFolderUrl) {
+    links.push(`<a href="${escapeHtml(r.driveFolderUrl)}" target="_blank" rel="noopener">Abrir carpeta Google Drive ↗</a>`);
+  }
+  if (r.driveReportUrl) {
+    links.push(`<a href="${escapeHtml(r.driveReportUrl)}" target="_blank" rel="noopener">Abrir reporte guardado en Drive ↗</a>`);
+  }
+  if (r.spreadsheetUrl) {
+    links.push(`<a href="${escapeHtml(r.spreadsheetUrl)}" target="_blank" rel="noopener">Abrir Google Sheets ↗</a>`);
+  }
+  container.innerHTML = links.join('');
+}
+
+function renderSummarySheet() {
+  const stats = computeStats(appState.equipos, appState.fotosByEquipo);
+  const kpisEl = document.getElementById('summary-kpis');
+  if (kpisEl) {
+    kpisEl.innerHTML =
+      `<div class="kpi-tile"><span class="kpi-label">Relevados</span><span class="kpi-num">${stats.relevados} / ${stats.total}</span><span class="kpi-desc">Pendientes: ${stats.pendientes} · Adicionales: ${stats.adicionales}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">Estado Malo / Inservible</span><span class="kpi-num">${stats.maloInservible}</span><span class="kpi-desc">Con signos de abandono: ${stats.conSignosAbandono}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">Imposible verificar</span><span class="kpi-num">${stats.imposibleFunc}</span><span class="kpi-desc">Sin energía/gas o desarmado</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">No hallados</span><span class="kpi-num">${stats.noHallados}</span><span class="kpi-desc">Presentes constatados: ${stats.presentes}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">Fotos registradas</span><span class="kpi-num">${stats.totalFotos}</span><span class="kpi-desc">Sincronizadas en Drive: ${stats.fotosSynced}</span></div>`;
+  }
+
+  const barsEl = document.getElementById('summary-bars');
+  if (barsEl) {
+    const denom = Math.max(1, stats.total);
+    const barData = [
+      { label: 'Malo / Inservible', val: stats.maloInservible, cls: 'bar-fill--err' },
+      { label: 'Regular', val: stats.regular, cls: 'bar-fill--2' },
+      { label: 'Bueno', val: stats.bueno, cls: 'bar-fill--pos' },
+      { label: 'Imposible verificar', val: stats.imposibleFunc, cls: '' },
+      { label: 'No funciona', val: stats.noFunc, cls: 'bar-fill--4' },
+      { label: 'No hallado en local', val: stats.noHallados, cls: 'bar-fill--3' }
+    ];
+    barsEl.innerHTML = barData
+      .map((b) => {
+        const pct = Math.round((b.val / denom) * 100);
+        return `<div class="bar-row">
+          <span class="bar-label">${escapeHtml(b.label)}</span>
+          <div class="bar-track"><div class="bar-fill ${b.cls}" style="width:${pct}%;"></div></div>
+          <span class="bar-val">${b.val}</span>
+        </div>`;
+      })
+      .join('');
+  }
+
+  const tableHeading = document.getElementById('summary-table-heading');
+  if (tableHeading) {
+    tableHeading.textContent = `Tabla consolidada (${stats.total} equipos: ${stats.baseCount} base + ${stats.adicionales} adicionales)`;
+  }
+
+  const tbody = document.getElementById('summary-table-body');
+  if (tbody) {
+    tbody.innerHTML = appState.equipos
+      .map((eq) => {
+        const fotos = getFotosForEquipo(eq.id);
+        const detalles = [].concat(eq.signs || [], eq.missing || []);
+        const detallesTxt = detalles.length > 0 ? detalles.join('; ') : '—';
+        return `<tr>
+          <td><strong>${String(eq.num).padStart(2, '0')}</strong></td>
+          <td><strong>${escapeHtml(eq.sector)}</strong>${eq.isAdditional ? ' <span class="tag tag--additional" style="font-size:0.65rem;">Adic.</span>' : ''} · ${escapeHtml(eq.name)}</td>
+          <td>${escapeHtml(eq.presence || 'Pendiente')}</td>
+          <td>${escapeHtml(eq.physicalState || '—')}</td>
+          <td>${escapeHtml(eq.funcTest || '—')}</td>
+          <td>${escapeHtml(detallesTxt)}${eq.observations ? `<br><em>Obs.: ${escapeHtml(eq.observations)}</em>` : ''}</td>
+          <td class="num-col">${fotos.length}${eq.photoRef ? `<br><small>${escapeHtml(eq.photoRef)}</small>` : ''}</td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  const preview = document.getElementById('report-preview-box');
+  if (preview) {
+    preview.textContent = generateFullReportText(appState);
+  }
+
+  hydrateSyncConfig();
+  renderSyncLinks();
+}
+
+function showFeedback(elementId, msg, type = 'success') {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('is-error', 'is-warning');
+  if (type === 'error') el.classList.add('is-error');
+  if (type === 'warning') el.classList.add('is-warning');
+  el.classList.add('is-visible');
+}
+
+// ==================== FOTOS ====================
+async function handlePhotoFilesSelected(eqId, inputEl) {
+  const files = Array.from(inputEl.files || []);
+  if (files.length === 0) return;
+  const eq = getEquipoById(eqId);
+  if (!eq) return;
+
+  const statusEl = document.getElementById(`photo-status-${eqId}`);
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.textContent = `Comprimiendo ${files.length} foto(s) y guardando en IndexedDB…`;
+  }
+
+  const eqNum = String(eq.num).padStart(2, '0');
+  if (!appState.fotosByEquipo[eqId]) appState.fotosByEquipo[eqId] = [];
+
+  try {
+    let added = 0;
+    for (const file of files) {
+      const compressed = await compressImageFile(file, { maxSide: 1600, quality: 0.8 });
+      const currentList = appState.fotosByEquipo[eqId];
+      // Evitar códigos duplicados si hubo eliminaciones previas
+      const seq = currentList.reduce((max, p) => {
+        const m = String(p.code || '').match(/\.(\d+)$/);
+        return Math.max(max, m ? Number(m[1]) : 0);
+      }, 0) + 1;
+
+      const code = `F-${eqNum}.${seq}`;
+      const photoId = `foto-${eqId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const record = await addPhotoRecord({
+        id: photoId,
+        relevamientoId: appState.relevamiento.id,
+        equipoId: eqId,
+        code,
+        label: 'General',
+        filename: `${code}_${file.name.replace(/\.[^.]+$/, '')}.jpg`,
+        blob: compressed.blob,
+        sizeKB: compressed.sizeKB,
+        width: compressed.width,
+        height: compressed.height,
+        capturedAt: new Date().toISOString()
+      });
+      currentList.push(record);
+      added++;
+    }
+    inputEl.value = '';
+    eq.dirty = true;
+    refreshSingleEquipmentCard(eqId);
+    updateHeaderMetrics();
+    markSavedNow();
+    await updatePendingIndicator();
+    if (added > 0 && statusEl) {
+      const newStatus = document.getElementById(`photo-status-${eqId}`);
+      if (newStatus) {
+        newStatus.style.display = 'block';
+        newStatus.textContent = `${added} foto(s) comprimida(s) y guardada(s) localmente.`;
+        setTimeout(() => {
+          newStatus.style.display = 'none';
+        }, 3000);
+      }
+    }
+  } catch (err) {
+    inputEl.value = '';
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.color = 'var(--error)';
+      statusEl.textContent = `Error al procesar foto: ${err.message}`;
+    }
+  }
+}
+
+// ==================== MODALES ====================
+function openAddEquipmentModal(defaultSheet) {
+  const modal = document.getElementById('add-eq-modal');
+  const select = document.getElementById('new-eq-sector');
+  const nameInput = document.getElementById('new-eq-name');
+  if (select) {
+    select.value = defaultSheet === 2 ? 'A' : 'ADICIONAL';
+  }
+  if (modal) modal.hidden = false;
+  if (nameInput) setTimeout(() => nameInput.focus(), 50);
+}
+
+function closeAddEquipmentModal() {
+  const modal = document.getElementById('add-eq-modal');
+  const form = document.getElementById('add-eq-form');
+  if (modal) modal.hidden = true;
+  if (form) form.reset();
+}
+
+function openLightbox(photoId, caption) {
+  const modal = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  const cap = document.getElementById('lightbox-caption');
+  const url = photoObjectUrls.get(photoId);
+  if (!modal || !img || !url) return;
+  img.src = url;
+  if (cap) cap.textContent = caption || 'Fotografía pericial';
+  modal.hidden = false;
+}
+
+function closeLightbox() {
+  const modal = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  if (modal) modal.hidden = true;
+  if (img) img.src = '';
+}
+
+// ==================== SYNC & CONFIG ====================
+async function readAndSaveGasConfig() {
+  const gasUrl = (document.getElementById('cfg-gas-url')?.value || '').trim();
+  const authToken = (document.getElementById('cfg-gas-token')?.value || '').trim();
+  const batchSize = Number(document.getElementById('cfg-batch-size')?.value || 2);
+  const saved = await saveConfig({ gasUrl, authToken, batchSize });
+  appState.config = saved;
+  return saved;
+}
+
+async function handleSyncClick() {
+  if (isSyncing) return;
+  const syncBtn = document.getElementById('btn-sync-google');
+  const progressWrap = document.getElementById('sync-progress-wrap');
+  const progressFill = document.getElementById('sync-progress-fill');
+  const progressText = document.getElementById('sync-progress-text');
+
+  try {
+    const cfg = await readAndSaveGasConfig();
+    if (!navigator.onLine) {
+      showFeedback(
+        'sync-feedback',
+        'Sin conexión a internet (Offline). Todo permanece guardado en IndexedDB; vuelva a intentar cuando tenga señal.',
+        'warning'
+      );
+      return;
+    }
+
+    isSyncing = true;
+    if (syncBtn) syncBtn.disabled = true;
+    if (progressWrap) progressWrap.hidden = false;
+    if (progressFill) progressFill.style.width = '5%';
+    if (progressText) progressText.textContent = 'Iniciando sincronización…';
+
+    // Asegurar que cualquier cambio pendiente con debounce ya esté guardado en IndexedDB
+    if (relSaveTimer) {
+      clearTimeout(relSaveTimer);
+      relSaveTimer = null;
+      await saveRelevamiento(
+        {
+          activeSheet: appState.relevamiento.activeSheet,
+          collapsedSectors: appState.relevamiento.collapsedSectors,
+          filters: appState.relevamiento.filters,
+          meta: appState.relevamiento.meta,
+          env: appState.relevamiento.env,
+          clauses: appState.relevamiento.clauses,
+          closing: appState.relevamiento.closing
+        },
+        true
+      );
+    }
+
+    // Recargar estado fresco desde IndexedDB
+    appState = await loadFullState();
+
+    const result = await syncAllToGoogle({
+      state: appState,
+      config: cfg,
+      onProgress: ({ percent, message }) => {
+        if (progressFill) progressFill.style.width = `${percent}%`;
+        if (progressText) progressText.textContent = message;
+      }
+    });
+
+    appState = await loadFullState();
+    renderEquipmentSheet(2);
+    renderEquipmentSheet(3);
+    renderSummarySheet();
+    updateHeaderMetrics();
+    await updatePendingIndicator();
+
+    showFeedback(
+      'sync-feedback',
+      `Sincronización exitosa. Fotos subidas en esta tanda: ${result.uploadedPhotosCount}. Datos actualizados en Google Drive y Sheets.`,
+      'success'
+    );
+  } catch (err) {
+    // Recargar estado por si algunas fotos sí alcanzaron a sincronizarse
+    appState = await loadFullState();
+    await updatePendingIndicator();
+    showFeedback('sync-feedback', `Error de sincronización: ${err.message}`, 'error');
+  } finally {
+    isSyncing = false;
+    if (syncBtn) syncBtn.disabled = false;
+  }
+}
+
+// ==================== EVENT DELEGATION ====================
+function bindEvents() {
+  // Conectividad en tiempo real
+  window.addEventListener('online', () => updateConnectivityIndicator());
+  window.addEventListener('offline', () => updateConnectivityIndicator());
+
+  // Click delegation global
+  document.addEventListener('click', async (ev) => {
+    const target = ev.target.closest('button, a');
+    if (!target) {
+      // Cerrar modales si click en backdrop
+      if (ev.target.id === 'add-eq-modal') closeAddEquipmentModal();
+      if (ev.target.id === 'photo-lightbox') closeLightbox();
+      return;
+    }
+
+    if (target.dataset.sheet) {
+      goToSheet(Number(target.dataset.sheet));
+      return;
+    }
+    if (target.dataset.navSheet) {
+      goToSheet(Number(target.dataset.navSheet));
+      return;
+    }
+    if (target.dataset.openAddModal) {
+      openAddEquipmentModal(Number(target.dataset.openAddModal));
+      return;
+    }
+    if (target.dataset.toggleSectors) {
+      const ids = target.dataset.toggleSectors.split(',');
+      const collapse = target.dataset.collapse === 'true';
+      for (const sid of ids) {
+        appState.relevamiento.collapsedSectors[sid] = collapse;
+        const block = document.getElementById(`sector-block-${sid}`);
+        if (block) {
+          block.classList.toggle('is-collapsed', collapse);
+          const btn = block.querySelector('.sector-header');
+          if (btn) btn.setAttribute('aria-expanded', collapse ? 'false' : 'true');
+        }
+      }
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (target.dataset.toggleSector) {
+      const sid = target.dataset.toggleSector;
+      const collapsed = !appState.relevamiento.collapsedSectors[sid];
+      appState.relevamiento.collapsedSectors[sid] = collapsed;
+      const block = document.getElementById(`sector-block-${sid}`);
+      if (block) {
+        block.classList.toggle('is-collapsed', collapsed);
+        target.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (target.dataset.toggleCard) {
+      const eq = getEquipoById(target.dataset.toggleCard);
+      if (!eq) return;
+      eq.isOpen = !eq.isOpen;
+      const card = document.getElementById(`card-${eq.id}`);
+      if (card) {
+        card.classList.toggle('is-open', eq.isOpen);
+        target.setAttribute('aria-expanded', eq.isOpen ? 'true' : 'false');
+      }
+      await saveEquipo(eq, false);
+      return;
+    }
+    if (target.dataset.eqSet) {
+      const eq = getEquipoById(target.dataset.eqSet);
+      if (!eq) return;
+      eq[target.dataset.field] = target.dataset.val;
+      refreshSingleEquipmentCard(eq.id);
+      updateHeaderMetrics();
+      await persistEquipoNow(eq);
+      return;
+    }
+    if (target.dataset.quickObs) {
+      const eq = getEquipoById(target.dataset.quickObs);
+      if (!eq) return;
+      const snippet = target.dataset.chip;
+      const current = (eq.observations || '').trim();
+      eq.observations = current ? `${current} | ${snippet}.` : `${snippet}.`;
+      const ta = document.getElementById(`obs-${eq.id}`);
+      if (ta) ta.value = eq.observations;
+      refreshCardHeaderOnly(eq.id);
+      updateHeaderMetrics();
+      await persistEquipoNow(eq);
+      return;
+    }
+    if (target.dataset.deletePhoto) {
+      const photoId = target.dataset.deletePhoto;
+      const eqId = target.dataset.eqId;
+      await deletePhotoRecord(photoId);
+      revokePhotoUrl(photoId);
+      if (appState.fotosByEquipo[eqId]) {
+        appState.fotosByEquipo[eqId] = appState.fotosByEquipo[eqId].filter((p) => p.id !== photoId);
+      }
+      const eq = getEquipoById(eqId);
+      if (eq) eq.dirty = true;
+      refreshSingleEquipmentCard(eqId);
+      updateHeaderMetrics();
+      markSavedNow();
+      await updatePendingIndicator();
+      return;
+    }
+    if (target.dataset.zoomPhoto) {
+      openLightbox(target.dataset.zoomPhoto, target.dataset.zoomCaption);
+      return;
+    }
+    if (target.dataset.deleteEq) {
+      const eqId = target.dataset.deleteEq;
+      if (target.dataset.armed !== 'true') {
+        target.dataset.armed = 'true';
+        target.textContent = 'Confirmar: eliminar equipo y sus fotos';
+        return;
+      }
+      const eq = getEquipoById(eqId);
+      const fotos = getFotosForEquipo(eqId);
+      for (const f of fotos) revokePhotoUrl(f.id);
+      await deleteCustomEquipo(eqId);
+      appState = await loadFullState();
+      renderEquipmentSheet(2);
+      renderEquipmentSheet(3);
+      updateHeaderMetrics();
+      markSavedNow();
+      await updatePendingIndicator();
+      return;
+    }
+  });
+
+  // Change delegation
+  document.addEventListener('change', async (ev) => {
+    const t = ev.target;
+
+    if (t.dataset.env) {
+      appState.relevamiento.env[t.dataset.env] = t.value;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.envIndicio) {
+      const opt = t.dataset.envIndicio;
+      const arr = appState.relevamiento.env.indicios || [];
+      const idx = arr.indexOf(opt);
+      if (t.checked && idx === -1) arr.push(opt);
+      if (!t.checked && idx >= 0) arr.splice(idx, 1);
+      appState.relevamiento.env.indicios = arr;
+      renderEnvIndicios();
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.id === 'filter-s2') {
+      appState.relevamiento.filters[2] = t.value;
+      renderEquipmentSheet(2);
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (t.id === 'filter-s3') {
+      appState.relevamiento.filters[3] = t.value;
+      renderEquipmentSheet(3);
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (t.dataset.eqToggle) {
+      const eq = getEquipoById(t.dataset.eqToggle);
+      if (!eq) return;
+      const field = t.dataset.field;
+      const val = t.dataset.val;
+      const arr = eq[field] || [];
+      const idx = arr.indexOf(val);
+      if (t.checked && idx === -1) arr.push(val);
+      if (!t.checked && idx >= 0) arr.splice(idx, 1);
+      eq[field] = arr;
+      refreshSingleEquipmentCard(eq.id);
+      updateHeaderMetrics();
+      await persistEquipoNow(eq);
+      return;
+    }
+    if (t.dataset.photoInput) {
+      await handlePhotoFilesSelected(t.dataset.photoInput, t);
+      return;
+    }
+    if (t.dataset.photoLabel) {
+      const photoId = t.dataset.photoLabel;
+      const eqId = t.dataset.eqId;
+      const updated = await updatePhotoLabel(photoId, t.value);
+      if (updated && appState.fotosByEquipo[eqId]) {
+        const idx = appState.fotosByEquipo[eqId].findIndex((p) => p.id === photoId);
+        if (idx >= 0) appState.fotosByEquipo[eqId][idx] = updated;
+      }
+      refreshSingleEquipmentCard(eqId);
+      markSavedNow();
+      await updatePendingIndicator();
+      return;
+    }
+    if (t.dataset.clauseToggle) {
+      const id = t.dataset.clauseToggle;
+      if (!appState.relevamiento.clauses[id]) return;
+      appState.relevamiento.clauses[id].included = t.checked;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+  });
+
+  // Input delegation (auto-guardado continuo en IndexedDB)
+  const obsTimers = new Map();
+  document.addEventListener('input', (ev) => {
+    const t = ev.target;
+
+    if (t.dataset.meta) {
+      appState.relevamiento.meta[t.dataset.meta] = t.value;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.env && t.tagName === 'TEXTAREA') {
+      appState.relevamiento.env[t.dataset.env] = t.value;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.clauseText) {
+      const id = t.dataset.clauseText;
+      if (!appState.relevamiento.clauses[id]) return;
+      appState.relevamiento.clauses[id].text = t.value;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.closing) {
+      appState.relevamiento.closing[t.dataset.closing] = t.value;
+      scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.eqObs) {
+      const eqId = t.dataset.eqObs;
+      const eq = getEquipoById(eqId);
+      if (!eq) return;
+      eq.observations = t.value;
+      refreshCardHeaderOnly(eqId);
+      updateHeaderMetrics();
+      if (obsTimers.has(eqId)) clearTimeout(obsTimers.get(eqId));
+      obsTimers.set(
+        eqId,
+        setTimeout(() => persistEquipoNow(eq), 220)
+      );
+      return;
+    }
+    if (t.dataset.eqPhotoref) {
+      const eqId = t.dataset.eqPhotoref;
+      const eq = getEquipoById(eqId);
+      if (!eq) return;
+      eq.photoRef = t.value;
+      if (obsTimers.has(`ref-${eqId}`)) clearTimeout(obsTimers.get(`ref-${eqId}`));
+      obsTimers.set(
+        `ref-${eqId}`,
+        setTimeout(() => persistEquipoNow(eq), 220)
+      );
+      return;
+    }
+  });
+
+  // Botones fijos de modales
+  document.getElementById('btn-close-add-modal')?.addEventListener('click', closeAddEquipmentModal);
+  document.getElementById('btn-cancel-add-modal')?.addEventListener('click', closeAddEquipmentModal);
+  document.getElementById('btn-close-lightbox')?.addEventListener('click', closeLightbox);
+
+  document.getElementById('add-eq-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const name = (document.getElementById('new-eq-name')?.value || '').trim();
+    const sector = document.getElementById('new-eq-sector')?.value || 'ADICIONAL';
+    const antecedent = (document.getElementById('new-eq-antecedent')?.value || '').trim();
+    if (!name) return;
+
+    const nuevo = await addCustomEquipo({
+      relevamientoId: appState.relevamiento.id,
+      name,
+      sector,
+      antecedent
+    });
+    appState = await loadFullState();
+    appState.relevamiento.collapsedSectors[sector] = false;
+    await saveRelevamiento({ collapsedSectors: appState.relevamiento.collapsedSectors }, false);
+
+    const targetSheet = ['A', 'B', 'C'].includes(sector) ? 2 : 3;
+    renderEquipmentSheet(2);
+    renderEquipmentSheet(3);
+    updateHeaderMetrics();
+    await updatePendingIndicator();
+    markSavedNow();
+    closeAddEquipmentModal();
+    goToSheet(targetSheet, true);
+    setTimeout(() => {
+      document.getElementById(`card-${nuevo.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  });
+
+  // Botones de Hoja 5: Sync & Config
+  document.getElementById('btn-save-config')?.addEventListener('click', async () => {
+    await readAndSaveGasConfig();
+    showFeedback('sync-feedback', 'Configuración de Google Apps Script guardada localmente.', 'success');
+  });
+
+  document.getElementById('btn-test-gas')?.addEventListener('click', async () => {
+    try {
+      const cfg = await readAndSaveGasConfig();
+      if (!navigator.onLine) {
+        showFeedback('sync-feedback', 'Sin conexión a internet para probar el servidor GAS.', 'warning');
+        return;
+      }
+      const res = await testGasConnection(cfg.gasUrl, cfg.authToken);
+      showFeedback(
+        'sync-feedback',
+        `Conexión verificada correctamente con Google Apps Script (${res.service || 'OK'}).`,
+        'success'
+      );
+    } catch (err) {
+      showFeedback('sync-feedback', `Fallo de prueba: ${err.message}`, 'error');
+    }
+  });
+
+  document.getElementById('btn-sync-google')?.addEventListener('click', handleSyncClick);
+
+  // Botones de Hoja 5: Exportaciones locales offline
+  const dateTag = () => (appState.relevamiento.meta && appState.relevamiento.meta.fecha) || '2026-12-29';
+
+  document.getElementById('btn-export-txt')?.addEventListener('click', () => {
+    downloadBlobFile(
+      generateFullReportText(appState),
+      `Relevamiento_Pericial_SanLuis259_${dateTag()}.txt`,
+      'text/plain;charset=utf-8'
+    );
+    showFeedback('export-feedback', 'Informe técnico (.TXT) descargado localmente.', 'success');
+  });
+
+  document.getElementById('btn-export-html')?.addEventListener('click', () => {
+    downloadBlobFile(
+      generatePrintableHtmlReport(appState),
+      `Reporte_Imprimible_SanLuis259_${dateTag()}.html`,
+      'text/html;charset=utf-8'
+    );
+    showFeedback('export-feedback', 'Informe HTML imprimible descargado. Ábralo e imprima como PDF si lo necesita.', 'success');
+  });
+
+  document.getElementById('btn-export-csv')?.addEventListener('click', () => {
+    downloadBlobFile(
+      `\uFEFF${generateCsvReport(appState)}`,
+      `Inventario_Equipos_SanLuis259_${dateTag()}.csv`,
+      'text/csv;charset=utf-8'
+    );
+    showFeedback('export-feedback', 'Planilla comparativa (.CSV con UTF-8) descargada localmente.', 'success');
+  });
+
+  document.getElementById('btn-export-json')?.addEventListener('click', () => {
+    downloadBlobFile(
+      generateJsonBackup(appState),
+      `Respaldo_Relevamiento_SanLuis259_${dateTag()}.json`,
+      'application/json;charset=utf-8'
+    );
+    showFeedback('export-feedback', 'Respaldo completo (.JSON) descargado localmente.', 'success');
+  });
+
+  document.getElementById('btn-copy-txt')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(generateFullReportText(appState));
+      showFeedback('export-feedback', 'Texto completo del informe copiado al portapapeles.', 'success');
+    } catch (_err) {
+      showFeedback('export-feedback', 'No se pudo copiar automáticamente; utilice la descarga .TXT.', 'warning');
+    }
+  });
+
+  document.getElementById('btn-reset-all')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    if (btn.dataset.armed !== 'true') {
+      btn.dataset.armed = 'true';
+      btn.textContent = 'Confirmar: borrar todo el relevamiento';
+      return;
+    }
+    btn.dataset.armed = 'false';
+    btn.textContent = 'Reiniciar relevamiento';
+    clearAllPhotoUrls();
+    appState = await resetRelevamientoData();
+    renderAll();
+    markSavedNow();
+    await updatePendingIndicator();
+    showFeedback('export-feedback', 'Planilla restablecida a valores iniciales.', 'success');
+    goToSheet(1, true);
+  });
+
+  // Atajo Escape para cerrar modales
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      closeAddEquipmentModal();
+      closeLightbox();
+    }
+  });
+}
+
+function renderAll() {
+  hydrateSheet1();
+  renderEquipmentSheet(2);
+  renderEquipmentSheet(3);
+  renderSheet4();
+  updateHeaderMetrics();
+  goToSheet(appState.relevamiento.activeSheet || 1, true);
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './' })
+        .catch((err) => console.warn('No se pudo registrar el Service Worker:', err));
+    });
+  }
+}
+
+async function initApp() {
+  updateConnectivityIndicator();
+  try {
+    await initDatabase();
+    appState = await loadFullState();
+    renderAll();
+    markSavedNow();
+    await updatePendingIndicator();
+  } catch (err) {
+    setSaveStatus('ERROR INDEXEDDB', 'error');
+    console.error('Error inicializando IndexedDB:', err);
+  }
+  bindEvents();
+  registerServiceWorker();
+}
+
+initApp();

@@ -1,0 +1,32 @@
+{
+  "name": "Relevamiento Pericial — San Luis 259",
+  "short_name": "Peritaje SL259",
+  "description": "Planilla técnica pericial mecánica offline-first — Expte. N.° 4528/26",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#162e51",
+  "background_color": "#ffffff",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "peritaje-san-luis-259-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA Offline-First para relevamiento pericial mecánico — San Luis 259 (Expte. N.° 4528/26)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "dexie": "^4.0.11"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

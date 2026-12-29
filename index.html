@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#162e51">
+  <meta name="description" content="Planilla técnica pericial mecánica Offline-First — Calle San Luis N.° 259 (Expte. N.° 4528/26)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Peritaje SL259">
+  <title>Relevamiento Pericial Mecánico — San Luis 259 (Expte. 4528/26)</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="index-header" aria-label="Encabezado de protocolo pericial">
+      <div class="index-header-meta">
+        <span>RELEVAMIENTO PERICIAL MECÁNICO</span>
+        <span>·</span>
+        <span>EXPTE. N.° 4528/26</span>
+        <span>·</span>
+        <span>SAN LUIS 259</span>
+      </div>
+      <div class="status-cluster">
+        <span id="conn-pill" class="conn-pill is-offline" role="status" aria-live="polite">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span id="conn-label">Verificando…</span>
+        </span>
+        <span id="pending-pill" class="pending-pill">Pendientes sync: 0</span>
+        <span id="save-status" class="save-status">INICIANDO DB…</span>
+      </div>
+    </header>
+
+    <div class="title-block">
+      <h1>Inspección Pericial Panadería Calle San Luis N.° 259</h1>
+      <p class="title-lede">
+        Planilla técnica de campo para el Consultor Técnico de Parte (Ing. Mec. Carlos Emmanuel Nahas, MP COPIT 11020) — Arts. 318 inc. 3, 392 y 393 CPCCT · OGA en Documentos y Locaciones N.° 2.
+      </p>
+    </div>
+
+    <div class="progress-strip" aria-label="Estado general del relevamiento">
+      <div class="progress-cell">
+        <span class="progress-cell-label">Equipos relevados</span>
+        <span class="progress-cell-val" id="hdr-relevados">0 / 26</span>
+      </div>
+      <div class="progress-cell">
+        <span class="progress-cell-label">Sin verificación funcional</span>
+        <span class="progress-cell-val" id="hdr-imposible">0</span>
+      </div>
+      <div class="progress-cell">
+        <span class="progress-cell-label">Registros fotográficos</span>
+        <span class="progress-cell-val" id="hdr-fotos">0</span>
+      </div>
+    </div>
+
+    <nav class="sheet-nav" aria-label="Navegación por hojas del relevamiento">
+      <button type="button" class="sheet-tab is-active" id="tab-1" data-sheet="1">
+        <span class="step-badge">1</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 1</span>
+          <span class="sheet-tab-sub">Diligencia e inmueble</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-2" data-sheet="2">
+        <span class="step-badge">2</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 2</span>
+          <span class="sheet-tab-sub" id="tab-sub-2">Sectores A–C (14)</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-3" data-sheet="3">
+        <span class="step-badge">3</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 3</span>
+          <span class="sheet-tab-sub" id="tab-sub-3">Sectores D–F (12)</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-4" data-sheet="4">
+        <span class="step-badge">4</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 4</span>
+          <span class="sheet-tab-sub">Resguardo técnico</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-5" data-sheet="5">
+        <span class="step-badge">5</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 5</span>
+          <span class="sheet-tab-sub">Resumen y sync</span>
+        </span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- ==================== HOJA 1 ==================== -->
+      <section class="sheet-panel is-visible" id="sheet-1" aria-labelledby="h-sheet-1">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">1</span>
+          <div>
+            <h2 id="h-sheet-1">Hoja 1: Encabezado de Diligencia y Condiciones del Inmueble</h2>
+            <p>Datos procesales del acto y constatación de suministros y ambiente general al momento del ingreso.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">1.1 Datos de la diligencia y partes intervinientes</h3>
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label" for="meta-expediente">Expediente y Radicación</label>
+            <input class="input-control" type="text" id="meta-expediente" data-meta="expediente">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-domicilio">Domicilio y Datos Catastrales</label>
+            <input class="input-control" type="text" id="meta-domicilio" data-meta="domicilio">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-fecha">Fecha de Inspección</label>
+            <input class="input-control" type="date" id="meta-fecha" data-meta="fecha">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-hora-inicio">Hora de Inicio / Cierre</label>
+            <input class="input-control" type="text" id="meta-hora-inicio" data-meta="horaInicio">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-consultor">Consultor Técnico de Parte</label>
+            <input class="input-control" type="text" id="meta-consultor" data-meta="consultor">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="meta-perito">Perito Oficial Designado (Nombre y Matrícula)</label>
+            <input class="input-control" type="text" id="meta-perito" data-meta="peritoOficial">
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="meta-asistentes">Otros asistentes en el acto (letrados, Oficial de Justicia, partes, cerrajero)</label>
+            <input class="input-control" type="text" id="meta-asistentes" data-meta="asistentes">
+          </div>
+        </div>
+
+        <h3 class="sub-heading">1.2 Condiciones generales del inmueble al ingreso</h3>
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label" for="env-luz">Suministro eléctrico al ingreso</label>
+            <p class="field-hint">Antecedente EDET: consumo 0 kWh (01–04/2021) y corte en Acta 10/10/2024.</p>
+            <select class="select-control" id="env-luz" data-env="electricidad">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro eléctrico (cortado / sin medidor / llaves bajas)">Sin suministro eléctrico (cortado / sin medidor)</option>
+              <option value="Suministro parcial o deficiente (solo circuito monofásico)">Suministro parcial (sin fuerza motriz trifásica)</option>
+              <option value="Suministro eléctrico activo normal">Suministro eléctrico activo normal</option>
+              <option value="No verificable en el acto">No verificable en el acto</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-gas">Suministro de gas natural industrial</label>
+            <p class="field-hint">Antecedente Gasnor: deuda histórica y corte de servicio.</p>
+            <select class="select-control" id="env-gas" data-env="gas">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro de gas (cortado / cepo / medidor retirado)">Sin suministro de gas (cortado / cepo / retirado)</option>
+              <option value="Llaves cerradas / sin presión verificable">Llaves cerradas / sin presión verificable</option>
+              <option value="Suministro de gas activo">Suministro de gas activo</option>
+              <option value="No verificable en el acto">No verificable en el acto</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-agua">Suministro de agua corriente</label>
+            <select class="select-control" id="env-agua" data-env="agua">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sin suministro de agua">Sin suministro de agua</option>
+              <option value="Activo">Activo</option>
+              <option value="No verificable">No verificable</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="env-ilum">Condición de iluminación interior</label>
+            <select class="select-control" id="env-ilum" data-env="iluminacion">
+              <option value="">Seleccionar estado…</option>
+              <option value="Sectores oscuros / nula (requiere linterna para relevamiento)">Sectores oscuros / nula (requiere linterna)</option>
+              <option value="Iluminación natural parcial en frente / nula en cuadra">Iluminación natural parcial en frente / nula en cuadra</option>
+              <option value="Iluminación artificial operativa">Iluminación artificial operativa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Indicios ambientales de inactividad prolongada y estado edilicio</span>
+          <div class="choice-grid" id="env-indicios-grid"></div>
+        </div>
+
+        <div class="field-group" style="margin-top: var(--space-md);">
+          <label class="field-label" for="env-obs">Observaciones generales del local al ingreso</label>
+          <textarea class="textarea-control" id="env-obs" data-env="observaciones"></textarea>
+        </div>
+
+        <details class="collapse-inline">
+          <summary>Ver antecedentes documentales para cotejo técnico en campo (2005–2026)</summary>
+          <div class="inset">
+            <p class="inset-title">Cronología y piezas de contraste en el expediente</p>
+            <ul>
+              <li><strong>Acta Notarial Marzo 2005 (Esc. Scarso):</strong> Constancia previa de máquinas ya rotas y local sin suministro eléctrico.</li>
+              <li><strong>Contrato de Locación 21/04/2008 (venc. 2011) — Anexo I:</strong> Equipos preexistentes propiedad del inmueble (Heladera vertical KIN, Sobadora PIT N.° 1.228.533, Amasadora RG, Cortadora de fiambre Braida N.° 15.824).</li>
+              <li><strong>Facturas históricas 1981–1993 y DDJJ Esc. 371/2021:</strong> Equipos con 33 a 45 años de antigüedad desde su adquisición original.</li>
+              <li><strong>Escritura N.° 451 (01/11/2020 y 16/12/2020, Esc. Graciela Nuri):</strong> Declaración jurada de Edmundo David de cierre de ESOPO S.R.L. ("se fundió y quedó sin operar", abandono de fabricación y puesta en venta de maquinarias).</li>
+              <li><strong>EDET 01–04/2021 y Acta Notarial 10/10/2024 (Esc. Muñoz, N.° 182):</strong> Consumo eléctrico 0 kWh en 2021; constatación de inmueble sin luz, gas ni agua, telarañas, filtraciones y deterioro generalizado por el paso del tiempo.</li>
+              <li><strong>Inspección Ocular Judicial 30/11/2026 (Expte. 1553/25):</strong> Oficial de Justicia constató "total estado de abandono del mismo, sin ocupantes, se observa equipamiento de comercio y maquinarias en total estado de abandono".</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="sheet-footer">
+          <span></span>
+          <button type="button" class="btn" data-nav-sheet="2">Continuar a Hoja 2: Sectores A–C →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 2 ==================== -->
+      <section class="sheet-panel" id="sheet-2" aria-labelledby="h-sheet-2">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">2</span>
+          <div>
+            <h2 id="h-sheet-2">Hoja 2: Relevamiento de Equipos — Sectores A, B y C</h2>
+            <p>Rubros de cocción, hornos, zorras, sobadoras, amasadoras, armadoras, batidoras y rebolladoras (14 ítems base más equipos adicionales).</p>
+          </div>
+        </div>
+
+        <div class="sector-toolbar">
+          <div class="field-group">
+            <label class="field-label" for="filter-s2">Filtrar equipos en Hoja 2</label>
+            <select class="select-control" id="filter-s2">
+              <option value="all">Mostrar todos (14 ítems)</option>
+              <option value="pending">Solo pendientes de relevamiento</option>
+              <option value="done">Solo relevados</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn--sm" data-open-add-modal="2">+ Agregar equipo adicional</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="A,B,C" data-collapse="false">Expandir sectores</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="A,B,C" data-collapse="true">Colapsar sectores</button>
+          </div>
+        </div>
+
+        <div id="sectors-sheet-2"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" data-nav-sheet="1">← Volver a Hoja 1</button>
+          <button type="button" class="btn" data-nav-sheet="3">Continuar a Hoja 3: Sectores D–F →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 3 ==================== -->
+      <section class="sheet-panel" id="sheet-3" aria-labelledby="h-sheet-3">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">3</span>
+          <div>
+            <h2 id="h-sheet-3">Hoja 3: Relevamiento de Equipos — Sectores D, E, F y Adicionales</h2>
+            <p>Equipos de frío y cámaras, cortadoras, ralladoras, balanzas, calefón, gastronomía menor, matafuegos, tableros eléctricos (12 ítems base) y equipos adicionales.</p>
+          </div>
+        </div>
+
+        <div class="sector-toolbar">
+          <div class="field-group">
+            <label class="field-label" for="filter-s3">Filtrar equipos en Hoja 3</label>
+            <select class="select-control" id="filter-s3">
+              <option value="all">Mostrar todos (12 ítems)</option>
+              <option value="pending">Solo pendientes de relevamiento</option>
+              <option value="done">Solo relevados</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn--sm" data-open-add-modal="3">+ Agregar equipo adicional</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="D,E,F,ADICIONAL" data-collapse="false">Expandir sectores</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="D,E,F,ADICIONAL" data-collapse="true">Colapsar sectores</button>
+          </div>
+        </div>
+
+        <div id="sectors-sheet-3"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" data-nav-sheet="2">← Volver a Hoja 2</button>
+          <button type="button" class="btn" data-nav-sheet="4">Continuar a Hoja 4: Resguardo Técnico →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 4 ==================== -->
+      <section class="sheet-panel" id="sheet-4" aria-labelledby="h-sheet-4">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">4</span>
+          <div>
+            <h2 id="h-sheet-4">Hoja 4: Cláusulas de Resguardo Técnico y Cierre</h2>
+            <p>Fundamentos técnicos limitativos del alcance pericial, evaluación económica de puntos de pericia y notas finales de la diligencia.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">4.1 Cláusulas de resguardo técnico para el dictamen de parte</h3>
+        <div id="clauses-container"></div>
+
+        <h3 class="sub-heading">4.2 Análisis técnico sobre puntos de pericia (Art. 318 inc. 3 CPCCT)</h3>
+        <div class="form-grid">
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-reparacion">Factibilidad técnica de presupuestar reparaciones y criterio de reposición</label>
+            <p class="field-hint">Indicar si la falta de energía/desarme impide cotizar reparaciones certeras y aclarar que la reposición debe referirse a bienes usados de similar antigüedad y tecnología (no equipos 0 km).</p>
+            <textarea class="textarea-control" id="closing-reparacion" data-closing="reparacionNota"></textarea>
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-perito">Observaciones sobre la actuación del Perito Oficial y reservas en el acto</label>
+            <textarea class="textarea-control" id="closing-perito" data-closing="peritoObs"></textarea>
+          </div>
+          <div class="field-group field-group--full">
+            <label class="field-label" for="closing-notas">Notas generales de cierre de la diligencia</label>
+            <textarea class="textarea-control" id="closing-notas" data-closing="notasCierre"></textarea>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" data-nav-sheet="3">← Volver a Hoja 3</button>
+          <button type="button" class="btn" data-nav-sheet="5">Continuar a Hoja 5: Resumen y Sincronización →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 5 ==================== -->
+      <section class="sheet-panel" id="sheet-5" aria-labelledby="h-sheet-5">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">5</span>
+          <div>
+            <h2 id="h-sheet-5">Hoja 5: Resumen del Relevamiento, Sincronización y Exportación</h2>
+            <p>Síntesis cuantitativa, sincronización hacia Google Drive y Sheets, cuadro comparativo consolidado y respaldos offline.</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="summary-kpis"></div>
+
+        <h3 class="sub-heading">Sincronización con Google Drive y Sheets</h3>
+        <div class="sync-panel">
+          <p class="field-hint" style="margin-bottom: var(--space-md);">
+            Durante la inspección todo se guarda exclusivamente en <strong>IndexedDB</strong> en este dispositivo. Cuando disponga de conexión, presione el botón para subir datos y fotografías en lotes pequeños hacia Google Drive y Google Sheets.
+          </p>
+
+          <div class="form-grid">
+            <div class="field-group field-group--full">
+              <label class="field-label" for="cfg-gas-url">URL del Web App de Google Apps Script (termina en /exec)</label>
+              <input class="input-control" type="url" id="cfg-gas-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-gas-token">Token compartido de seguridad</label>
+              <input class="input-control" type="password" id="cfg-gas-token" placeholder="Debe coincidir con SHARED_TOKEN en Code.gs">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-batch-size">Fotos por lote de subida</label>
+              <select class="select-control" id="cfg-batch-size">
+                <option value="1">1 foto por lote (red muy débil)</option>
+                <option value="2" selected>2 fotos por lote (recomendado)</option>
+                <option value="3">3 fotos por lote (Wi-Fi / 4G estable)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-sync-google">Sincronizar con Google Drive y Sheets</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-save-config">Guardar configuración</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-test-gas">Probar conexión</button>
+          </div>
+
+          <div class="sync-progress-wrap" id="sync-progress-wrap" hidden>
+            <div class="sync-progress-bar">
+              <div class="sync-progress-fill" id="sync-progress-fill" style="width:0%"></div>
+            </div>
+            <p class="sync-progress-text" id="sync-progress-text">Preparando sincronización…</p>
+          </div>
+
+          <div id="sync-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+          <div id="sync-links" class="sync-links"></div>
+        </div>
+
+        <h3 class="sub-heading">Distribución por Estado Físico y Prueba de Funcionamiento</h3>
+        <div class="bar-chart" id="summary-bars"></div>
+
+        <h3 class="sub-heading">Exportación local offline (sin conexión)</h3>
+        <div class="inset">
+          <p class="inset-title">Formatos de respaldo locales</p>
+          <p>Descargue el informe técnico estructurado listo para incorporar al dictamen técnico de parte, versión HTML imprimible a PDF, planilla CSV o respaldo JSON completo.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-export-txt">Descargar Informe (.TXT)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-html">Descargar Informe Imprimible (.HTML / PDF)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-csv">Descargar Planilla (.CSV)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-json">Descargar Respaldo (.JSON)</button>
+          <button type="button" class="btn btn--secondary" id="btn-copy-txt">Copiar texto del informe</button>
+        </div>
+        <div id="export-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+
+        <h3 class="sub-heading" id="summary-table-heading">Tabla consolidada de equipos</h3>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sector / Equipo</th>
+                <th>Hallado</th>
+                <th>Estado físico</th>
+                <th>Prueba funcionamiento</th>
+                <th>Signos / Faltantes</th>
+                <th class="num-col">Fotos</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Vista previa del Informe Técnico generado</h3>
+        <div class="report-preview" id="report-preview-box"></div>
+
+        <h3 class="sub-heading">Reinicio de planilla</h3>
+        <div class="inset inset--error">
+          <p class="inset-title">Borrar datos cargados en IndexedDB</p>
+          <p>Esta acción restablece todos los campos del relevamiento, equipos adicionales y fotografías locales a sus valores iniciales. Conserva la URL y token de GAS. Requiere doble confirmación.</p>
+          <div class="btn-row" style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn--danger btn--sm" id="btn-reset-all">Reiniciar relevamiento</button>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" data-nav-sheet="4">← Volver a Hoja 4</button>
+          <span></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Agregar equipo adicional -->
+  <div class="modal-backdrop" id="add-eq-modal" role="dialog" aria-modal="true" aria-labelledby="add-eq-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="add-eq-modal-title">Agregar equipo adicional</h3>
+        <button type="button" class="modal-close" id="btn-close-add-modal" aria-label="Cerrar">×</button>
+      </div>
+      <form id="add-eq-form">
+        <div class="field-group" style="margin-bottom: var(--space-md);">
+          <label class="field-label" for="new-eq-name">Nombre / descripción del equipo *</label>
+          <input class="input-control" type="text" id="new-eq-name" required placeholder="Ej. Sierra sinfín carnicera / Extractor industrial / Mesa inox.">
+        </div>
+        <div class="field-group" style="margin-bottom: var(--space-md);">
+          <label class="field-label" for="new-eq-sector">Sector asignado</label>
+          <select class="select-control" id="new-eq-sector">
+            <option value="ADICIONAL">Equipos Adicionales (no enlistados)</option>
+            <option value="A">Sector A — Hornos, Zorras y Cocción</option>
+            <option value="B">Sector B — Sobadoras y Amasadoras</option>
+            <option value="C">Sector C — Armadoras, Batidoras y Rebolladoras</option>
+            <option value="D">Sector D — Equipos de Frío, Cámaras y Exhibición</option>
+            <option value="E">Sector E — Cortadoras, Ralladoras, Balanzas y Térmicos</option>
+            <option value="F">Sector F — Equipos Menores, Seguridad y Tableros</option>
+          </select>
+        </div>
+        <div class="field-group" style="margin-bottom: var(--space-md);">
+          <label class="field-label" for="new-eq-antecedent">Ubicación / marca / N.° de serie preliminar (opcional)</label>
+          <input class="input-control" type="text" id="new-eq-antecedent" placeholder="Ej. Hallado en patio trasero · sin placa visible">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn">Guardar equipo y abrir ficha</button>
+          <button type="button" class="btn btn--secondary" id="btn-cancel-add-modal">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Vista ampliada de fotografía -->
+  <div class="modal-backdrop" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada de fotografía" hidden>
+    <div class="modal-card modal-card--lightbox">
+      <div class="modal-header">
+        <span id="lightbox-caption" style="font-weight: 700;"></span>
+        <button type="button" class="modal-close" id="btn-close-lightbox" aria-label="Cerrar">×</button>
+      </div>
+      <img id="lightbox-img" src="" alt="Fotografía pericial ampliada" style="width:100%;max-height:72vh;object-fit:contain;background:#0b0c0c;display:block;">
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
