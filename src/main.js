@@ -37,6 +37,7 @@ import { syncAllToGoogle, testGasConnection } from './services/syncService.js';
 
 let appState = null;
 let isSyncing = false;
+let pendingSetupNotice = '';
 const photoObjectUrls = new Map();
 let relSaveTimer = null;
 
@@ -570,7 +571,7 @@ function renderSheet4() {
 }
 
 // ==================== HOJA 5 ====================
-function hydrateSyncConfig() {
+function hydrateSyncConfig({ autoToggle = true } = {}) {
   const cfg = appState.config || {};
   const urlEl = document.getElementById('cfg-gas-url');
   const tokEl = document.getElementById('cfg-gas-token');
@@ -578,6 +579,17 @@ function hydrateSyncConfig() {
   if (urlEl) urlEl.value = cfg.gasUrl || '';
   if (tokEl) tokEl.value = cfg.authToken || '';
   if (batEl) batEl.value = String(cfg.batchSize || 2);
+
+  const isConfigured = Boolean(cfg.gasUrl && cfg.authToken);
+  const badge = document.getElementById('gas-config-badge');
+  if (badge) {
+    badge.textContent = isConfigured ? 'Configurada ✓' : 'Pendiente';
+    badge.className = `tag ${isConfigured ? 'tag--positive' : 'tag--warning'}`;
+  }
+  const details = document.getElementById('gas-config-details');
+  if (details && autoToggle) {
+    details.open = !isConfigured;
+  }
 }
 
 function renderSyncLinks() {
@@ -664,6 +676,10 @@ function renderSummarySheet() {
 
   hydrateSyncConfig();
   renderSyncLinks();
+  if (pendingSetupNotice) {
+    showFeedback('sync-feedback', pendingSetupNotice, 'success');
+    pendingSetupNotice = '';
+  }
 }
 
 function showFeedback(elementId, msg, type = 'success') {
@@ -1166,8 +1182,44 @@ function bindEvents() {
 
   // Botones de Hoja 5: Sync & Config
   document.getElementById('btn-save-config')?.addEventListener('click', async () => {
-    await readAndSaveGasConfig();
-    showFeedback('sync-feedback', 'Configuración de Google Apps Script guardada localmente.', 'success');
+    const saved = await readAndSaveGasConfig();
+    hydrateSyncConfig({ autoToggle: true });
+    if (saved.gasUrl && saved.authToken) {
+      showFeedback('sync-feedback', 'Configuración guardada y ocultada. Ya podés sincronizar.', 'success');
+    } else {
+      showFeedback('sync-feedback', 'Configuración guardada. Completá URL y Token para habilitar la sincronización.', 'warning');
+    }
+  });
+
+  document.getElementById('btn-copy-setup-link')?.addEventListener('click', async () => {
+    const cfg = await readAndSaveGasConfig();
+    hydrateSyncConfig({ autoToggle: false });
+    if (!cfg.gasUrl || !cfg.gasUrl.startsWith('https://') || !cfg.authToken) {
+      showFeedback(
+        'sync-feedback',
+        'Completá primero la URL (/exec) y el Token antes de generar el enlace de configuración.',
+        'warning'
+      );
+      return;
+    }
+    const payload = JSON.stringify({ u: cfg.gasUrl, t: cfg.authToken, b: cfg.batchSize || 2 });
+    const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(payload))));
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const setupUrl = `${baseUrl}#setup=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(setupUrl);
+      showFeedback(
+        'sync-feedback',
+        'Enlace copiado. Envialo a tu celular (por ej. WhatsApp a vos mismo) y abrilo una sola vez: cargará y ocultará la configuración automáticamente.',
+        'success'
+      );
+    } catch (_err) {
+      showFeedback(
+        'sync-feedback',
+        'No se pudo copiar automáticamente al portapapeles. Revisá los permisos del navegador.',
+        'warning'
+      );
+    }
   });
 
   document.getElementById('btn-test-gas')?.addEventListener('click', async () => {
@@ -1284,13 +1336,44 @@ function registerServiceWorker() {
   }
 }
 
+async function applySetupFromUrlHash() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#setup=')) return false;
+  try {
+    const encoded = hash.slice('#setup='.length);
+    const decoded = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
+    const data = JSON.parse(decoded);
+    if (data && typeof data.u === 'string' && data.u.startsWith('https://') && data.t) {
+      await saveConfig({
+        gasUrl: data.u,
+        authToken: data.t,
+        batchSize: Number(data.b) || 2
+      });
+      pendingSetupNotice = 'Configuración transferida y guardada en este dispositivo automáticamente.';
+      return true;
+    }
+  } catch (err) {
+    console.warn('No se pudo leer el enlace de configuración:', err);
+  } finally {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  return false;
+}
+
 async function initApp() {
   updateConnectivityIndicator();
   try {
     await initDatabase();
+    const appliedSetup = await applySetupFromUrlHash();
     appState = await loadFullState();
+    if (appliedSetup) {
+      appState.relevamiento.activeSheet = 5;
+    }
     renderAll();
     markSavedNow();
+    if (appliedSetup) {
+      setSaveStatus('CONEXIÓN CONFIGURADA ✓', 'saved');
+    }
     await updatePendingIndicator();
   } catch (err) {
     setSaveStatus('ERROR INDEXEDDB', 'error');

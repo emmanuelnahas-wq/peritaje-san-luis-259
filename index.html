@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-title" content="Peritaje SL259">
   <title>Relevamiento Pericial Mecánico — San Luis 259 (Expte. 4528/26)</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-v2.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192-v2.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet">
@@ -337,29 +337,8 @@
             Durante la inspección todo se guarda exclusivamente en <strong>IndexedDB</strong> en este dispositivo. Cuando disponga de conexión, presione el botón para subir datos y fotografías en lotes pequeños hacia Google Drive y Google Sheets.
           </p>
 
-          <div class="form-grid">
-            <div class="field-group field-group--full">
-              <label class="field-label" for="cfg-gas-url">URL del Web App de Google Apps Script (termina en /exec)</label>
-              <input class="input-control" type="url" id="cfg-gas-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="cfg-gas-token">Token compartido de seguridad</label>
-              <input class="input-control" type="password" id="cfg-gas-token" placeholder="Debe coincidir con SHARED_TOKEN en Code.gs">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="cfg-batch-size">Fotos por lote de subida</label>
-              <select class="select-control" id="cfg-batch-size">
-                <option value="1">1 foto por lote (red muy débil)</option>
-                <option value="2" selected>2 fotos por lote (recomendado)</option>
-                <option value="3">3 fotos por lote (Wi-Fi / 4G estable)</option>
-              </select>
-            </div>
-          </div>
-
           <div class="btn-row">
             <button type="button" class="btn" id="btn-sync-google">Sincronizar con Google Drive y Sheets</button>
-            <button type="button" class="btn btn--secondary btn--sm" id="btn-save-config">Guardar configuración</button>
-            <button type="button" class="btn btn--secondary btn--sm" id="btn-test-gas">Probar conexión</button>
           </div>
 
           <div class="sync-progress-wrap" id="sync-progress-wrap" hidden>
@@ -371,6 +350,42 @@
 
           <div id="sync-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
           <div id="sync-links" class="sync-links"></div>
+
+          <details id="gas-config-details" class="gas-config-details">
+            <summary class="gas-config-summary">
+              <span>Configuración de conexión (Google Apps Script)</span>
+              <span id="gas-config-badge" class="tag tag--neutral">Pendiente</span>
+            </summary>
+            <div class="gas-config-body">
+              <div class="form-grid">
+                <div class="field-group field-group--full">
+                  <label class="field-label" for="cfg-gas-url">URL del Web App de Google Apps Script (termina en /exec)</label>
+                  <input class="input-control" type="url" id="cfg-gas-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="cfg-gas-token">Token compartido de seguridad</label>
+                  <input class="input-control" type="password" id="cfg-gas-token" placeholder="Debe coincidir con SHARED_TOKEN en Code.gs">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="cfg-batch-size">Fotos por lote de subida</label>
+                  <select class="select-control" id="cfg-batch-size">
+                    <option value="1">1 foto por lote (red muy débil)</option>
+                    <option value="2" selected>2 fotos por lote (recomendado)</option>
+                    <option value="3">3 fotos por lote (Wi-Fi / 4G estable)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn--sm" id="btn-save-config">Guardar y ocultar configuración</button>
+                <button type="button" class="btn btn--secondary btn--sm" id="btn-test-gas">Probar conexión</button>
+                <button type="button" class="btn btn--secondary btn--sm" id="btn-copy-setup-link">Copiar enlace para configurar otro dispositivo</button>
+              </div>
+              <p class="field-hint" style="margin-top: var(--space-xs);">
+                La configuración se guarda en cada dispositivo por separado. Para no volver a tipearla en el celular, copiá el enlace y abrilo una sola vez en el teléfono.
+              </p>
+            </div>
+          </details>
         </div>
 
         <h3 class="sub-heading">Distribución por Estado Físico y Prueba de Funcionamiento</h3>

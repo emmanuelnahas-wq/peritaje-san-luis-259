@@ -1011,6 +1011,54 @@ button, input, select, textarea {
   background: var(--primary-container);
 }
 
+.gas-config-details {
+  margin-top: var(--space-md);
+  border: 1px solid var(--outline-variant);
+  background: var(--background);
+}
+.gas-config-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--on-surface);
+  cursor: pointer;
+  list-style: none;
+}
+.gas-config-summary::-webkit-details-marker { display: none; }
+.gas-config-summary::before {
+  content: '▸';
+  font-weight: 800;
+  margin-right: var(--space-xs);
+  color: var(--primary);
+}
+.gas-config-details[open] .gas-config-summary::before {
+  content: '▾';
+}
+.gas-config-summary > span:first-child {
+  flex: 1;
+  min-width: 180px;
+}
+.gas-config-summary:hover {
+  background: var(--surface-container-low);
+}
+.gas-config-summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  box-shadow: var(--focus-bar);
+}
+.gas-config-details[open] .gas-config-summary {
+  border-bottom: 1px solid var(--outline-variant);
+}
+.gas-config-body {
+  padding: var(--space-md);
+}
+
 .bar-chart {
   display: flex;
   flex-direction: column;
