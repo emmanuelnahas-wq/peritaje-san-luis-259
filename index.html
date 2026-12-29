@@ -28,11 +28,7 @@
   <div class="app-shell">
     <header class="index-header" aria-label="Encabezado de protocolo pericial">
       <div class="index-header-meta">
-        <span>RELEVAMIENTO PERICIAL MECÁNICO</span>
-        <span>·</span>
-        <span>EXPTE. N.° 4528/26</span>
-        <span>·</span>
-        <span>SAN LUIS 259</span>
+        <span>RELEVAMIENTO PERICIAL · EXPTE. 4528/26 · SAN LUIS 259</span>
       </div>
       <div class="status-cluster">
         <span id="conn-pill" class="conn-pill is-offline" role="status" aria-live="polite">
@@ -58,11 +54,11 @@
         <span class="progress-cell-val" id="hdr-relevados">0 / 26</span>
       </div>
       <div class="progress-cell">
-        <span class="progress-cell-label">Sin verificación funcional</span>
+        <span class="progress-cell-label">Sin verif. funcional</span>
         <span class="progress-cell-val" id="hdr-imposible">0</span>
       </div>
       <div class="progress-cell">
-        <span class="progress-cell-label">Registros fotográficos</span>
+        <span class="progress-cell-label">Fotos</span>
         <span class="progress-cell-val" id="hdr-fotos">0</span>
       </div>
     </div>
@@ -230,7 +226,7 @@
 
         <div class="sheet-footer">
           <span></span>
-          <button type="button" class="btn" data-nav-sheet="2">Continuar a Hoja 2: Sectores A–C →</button>
+          <button type="button" class="btn" data-nav-sheet="2">Hoja 2: Sectores A–C →</button>
         </div>
       </section>
 
@@ -245,16 +241,15 @@
         </div>
 
         <div class="sector-toolbar">
-          <div class="field-group">
-            <label class="field-label" for="filter-s2">Filtrar equipos en Hoja 2</label>
-            <select class="select-control" id="filter-s2">
+          <div class="toolbar-row-primary">
+            <select class="select-control" id="filter-s2" aria-label="Filtrar equipos en Hoja 2">
               <option value="all">Mostrar todos (14 ítems)</option>
               <option value="pending">Solo pendientes de relevamiento</option>
               <option value="done">Solo relevados</option>
             </select>
+            <button type="button" class="btn btn--sm" data-open-add-modal="2">+ Agregar equipo</button>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn--sm" data-open-add-modal="2">+ Agregar equipo adicional</button>
+          <div class="toolbar-row-secondary">
             <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="A,B,C" data-collapse="false">Expandir sectores</button>
             <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="A,B,C" data-collapse="true">Colapsar sectores</button>
           </div>
@@ -263,8 +258,8 @@
         <div id="sectors-sheet-2"></div>
 
         <div class="sheet-footer">
-          <button type="button" class="btn btn--secondary" data-nav-sheet="1">← Volver a Hoja 1</button>
-          <button type="button" class="btn" data-nav-sheet="3">Continuar a Hoja 3: Sectores D–F →</button>
+          <button type="button" class="btn btn--secondary" data-nav-sheet="1">← Hoja 1</button>
+          <button type="button" class="btn" data-nav-sheet="3">Hoja 3: Sectores D–F →</button>
         </div>
       </section>
 
@@ -279,16 +274,15 @@
         </div>
 
         <div class="sector-toolbar">
-          <div class="field-group">
-            <label class="field-label" for="filter-s3">Filtrar equipos en Hoja 3</label>
-            <select class="select-control" id="filter-s3">
+          <div class="toolbar-row-primary">
+            <select class="select-control" id="filter-s3" aria-label="Filtrar equipos en Hoja 3">
               <option value="all">Mostrar todos (12 ítems)</option>
               <option value="pending">Solo pendientes de relevamiento</option>
               <option value="done">Solo relevados</option>
             </select>
+            <button type="button" class="btn btn--sm" data-open-add-modal="3">+ Agregar equipo</button>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn--sm" data-open-add-modal="3">+ Agregar equipo adicional</button>
+          <div class="toolbar-row-secondary">
             <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="D,E,F,ADICIONAL" data-collapse="false">Expandir sectores</button>
             <button type="button" class="btn btn--secondary btn--sm" data-toggle-sectors="D,E,F,ADICIONAL" data-collapse="true">Colapsar sectores</button>
           </div>
@@ -297,8 +291,8 @@
         <div id="sectors-sheet-3"></div>
 
         <div class="sheet-footer">
-          <button type="button" class="btn btn--secondary" data-nav-sheet="2">← Volver a Hoja 2</button>
-          <button type="button" class="btn" data-nav-sheet="4">Continuar a Hoja 4: Resguardo Técnico →</button>
+          <button type="button" class="btn btn--secondary" data-nav-sheet="2">← Hoja 2</button>
+          <button type="button" class="btn" data-nav-sheet="4">Hoja 4: Resguardo →</button>
         </div>
       </section>
 
@@ -333,8 +327,8 @@
         </div>
 
         <div class="sheet-footer">
-          <button type="button" class="btn btn--secondary" data-nav-sheet="3">← Volver a Hoja 3</button>
-          <button type="button" class="btn" data-nav-sheet="5">Continuar a Hoja 5: Resumen y Sincronización →</button>
+          <button type="button" class="btn btn--secondary" data-nav-sheet="3">← Hoja 3</button>
+          <button type="button" class="btn" data-nav-sheet="5">Hoja 5: Resumen →</button>
         </div>
       </section>
 
@@ -349,6 +343,45 @@
         </div>
 
         <div class="kpi-grid" id="summary-kpis"></div>
+
+        <h3 class="sub-heading">Distribución por Estado Físico y Prueba de Funcionamiento</h3>
+        <div class="bar-chart" id="summary-bars"></div>
+
+        <h3 class="sub-heading">Exportación local offline (sin conexión)</h3>
+        <div class="inset">
+          <p class="inset-title">Formatos de respaldo locales</p>
+          <p>Descargue el informe técnico estructurado listo para incorporar al dictamen técnico de parte, versión HTML imprimible a PDF, planilla CSV o respaldo JSON completo.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-export-txt">Descargar Informe (.TXT)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-html">Descargar Informe Imprimible (.HTML / PDF)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-photo-annex">Descargar Anexo Fotográfico (.HTML / PDF)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-csv">Descargar Planilla (.CSV)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-json">Descargar Respaldo (.JSON)</button>
+          <button type="button" class="btn btn--secondary" id="btn-copy-txt">Copiar texto del informe</button>
+        </div>
+        <div id="export-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+
+        <h3 class="sub-heading" id="summary-table-heading">Tabla consolidada de equipos</h3>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sector / Equipo</th>
+                <th>Hallado</th>
+                <th>Estado físico</th>
+                <th>Prueba funcionamiento</th>
+                <th>Signos / Faltantes</th>
+                <th class="num-col">Fotos</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Vista previa del Informe Técnico generado</h3>
+        <div class="report-preview" id="report-preview-box"></div>
 
         <h3 class="sub-heading">Sincronización con Google Drive y Sheets</h3>
         <div class="sync-panel">
@@ -406,45 +439,6 @@
             </div>
           </details>
         </div>
-
-        <h3 class="sub-heading">Distribución por Estado Físico y Prueba de Funcionamiento</h3>
-        <div class="bar-chart" id="summary-bars"></div>
-
-        <h3 class="sub-heading">Exportación local offline (sin conexión)</h3>
-        <div class="inset">
-          <p class="inset-title">Formatos de respaldo locales</p>
-          <p>Descargue el informe técnico estructurado listo para incorporar al dictamen técnico de parte, versión HTML imprimible a PDF, planilla CSV o respaldo JSON completo.</p>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="btn-export-txt">Descargar Informe (.TXT)</button>
-          <button type="button" class="btn btn--secondary" id="btn-export-html">Descargar Informe Imprimible (.HTML / PDF)</button>
-          <button type="button" class="btn btn--secondary" id="btn-export-photo-annex">Descargar Anexo Fotográfico (.HTML / PDF)</button>
-          <button type="button" class="btn btn--secondary" id="btn-export-csv">Descargar Planilla (.CSV)</button>
-          <button type="button" class="btn btn--secondary" id="btn-export-json">Descargar Respaldo (.JSON)</button>
-          <button type="button" class="btn btn--secondary" id="btn-copy-txt">Copiar texto del informe</button>
-        </div>
-        <div id="export-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
-
-        <h3 class="sub-heading" id="summary-table-heading">Tabla consolidada de equipos</h3>
-        <div class="table-wrap">
-          <table class="summary-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Sector / Equipo</th>
-                <th>Hallado</th>
-                <th>Estado físico</th>
-                <th>Prueba funcionamiento</th>
-                <th>Signos / Faltantes</th>
-                <th class="num-col">Fotos</th>
-              </tr>
-            </thead>
-            <tbody id="summary-table-body"></tbody>
-          </table>
-        </div>
-
-        <h3 class="sub-heading">Vista previa del Informe Técnico generado</h3>
-        <div class="report-preview" id="report-preview-box"></div>
 
         <h3 class="sub-heading">Reinicio de planilla</h3>
         <div class="inset inset--error">

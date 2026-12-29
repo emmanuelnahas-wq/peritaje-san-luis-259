@@ -72,7 +72,7 @@ function applyTheme(theme) {
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', isDark ? '#0f1419' : '#162e51');
+    metaTheme.setAttribute('content', isDark ? '#070a0d' : '#162e51');
   }
 }
 
@@ -208,7 +208,7 @@ function markSavedNow() {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
-  setSaveStatus(`GUARDADO LOCAL ${hh}:${mm}`, 'saved');
+  setSaveStatus(`OK ${hh}:${mm}`, 'saved');
 }
 
 function updateConnectivityIndicator() {
@@ -227,14 +227,14 @@ async function updatePendingIndicator() {
   const counts = await countPendingSync();
   if (counts.total === 0) {
     if (appState && appState.relevamiento && appState.relevamiento.lastSyncedAt) {
-      pill.textContent = 'Sincronizado ✓';
+      pill.textContent = 'Sync ✓';
       pill.classList.add('is-clean');
     } else {
-      pill.textContent = 'Pendientes sync: 0';
+      pill.textContent = 'Pend: 0';
       pill.classList.remove('is-clean');
     }
   } else {
-    pill.textContent = `Pendientes sync: ${counts.total}`;
+    pill.textContent = `Pend: ${counts.total}`;
     pill.classList.remove('is-clean');
   }
 }
@@ -369,8 +369,8 @@ function renderInmueblePhotos() {
     (lbl) => `<button type="button" class="prelabel-chip ${selectedLabel === lbl ? 'is-active' : ''}" data-prelabel-target="${INMUEBLE_PHOTO_ID}" data-prelabel-val="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`
   ).join('');
 
-  container.innerHTML = `<div class="photo-prelabel-bar">
-      <span class="prelabel-caption">Etiqueta al capturar:</span>
+  container.innerHTML = `<div class="photo-prelabel-bar photo-prelabel-bar--wrap">
+      <span class="prelabel-caption">Etiqueta:</span>
       ${labelChips}
     </div>
     <div class="photo-controls">
@@ -483,7 +483,7 @@ function renderEquipmentCardInnerHtml(eq) {
 
   return `<button type="button" class="eq-header" data-toggle-card="${escapeHtml(eq.id)}" aria-expanded="${eq.isOpen ? 'true' : 'false'}">
       <div class="eq-header-main">
-        <span class="eq-title"><span class="eq-num">#${String(eq.num).padStart(2, '0')}</span>${escapeHtml(eq.name)}</span>
+        <span class="eq-title"><span class="eq-num">#${String(eq.num).padStart(2, '0')}</span><span id="eqtitle-${escapeHtml(eq.id)}">${escapeHtml(eq.name)}</span></span>
         <span class="eq-antecedent">${escapeHtml(eq.antecedent || '')}</span>
         <span class="eq-summary-line" id="sumline-${escapeHtml(eq.id)}">${escapeHtml(summaryLine)}</span>
       </div>
@@ -492,17 +492,25 @@ function renderEquipmentCardInnerHtml(eq) {
     <div class="eq-body">
       <p class="field-hint" style="margin-bottom: var(--space-sm);"><strong>Guía de inspección:</strong> ${escapeHtml(eq.detail || '')}</p>
 
-      <div class="field-group" style="margin-bottom: var(--space-md);">
-        <label class="field-label" for="serial-${escapeHtml(eq.id)}" style="font-size:0.875rem;">Marca / Modelo / N.° de Serie constatado</label>
-        <input class="input-control" type="text" id="serial-${escapeHtml(eq.id)}" data-eq-serial="${escapeHtml(eq.id)}" value="${escapeHtml(eq.serialInfo || '')}" placeholder="Ej. PIT N.° 1.228.533 · o 'Sin placa legible'">
+      <div class="form-grid" style="margin-bottom: var(--space-md);">
+        <div class="field-group">
+          <label class="field-label" for="eqname-${escapeHtml(eq.id)}" style="font-size:0.875rem;">Nombre del equipo</label>
+          <input class="input-control" type="text" id="eqname-${escapeHtml(eq.id)}" data-eq-name="${escapeHtml(eq.id)}" value="${escapeHtml(eq.name)}">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="serial-${escapeHtml(eq.id)}" style="font-size:0.875rem;">Marca / Modelo / N.° de Serie constatado</label>
+          <input class="input-control" type="text" id="serial-${escapeHtml(eq.id)}" data-eq-serial="${escapeHtml(eq.id)}" value="${escapeHtml(eq.serialInfo || '')}" placeholder="Ej. PIT N.° 1.228.533 · o 'Sin placa legible'">
+        </div>
       </div>
 
       <div class="preset-bar" aria-label="Atajos rápidos de carga">
-        <span class="preset-label">Atajo:</span>
-        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="abandon">Abandono sin energía</button>
-        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="disassembled">Desarmado / faltantes</button>
-        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="absent">No hallado</button>
-        <button type="button" class="preset-btn preset-btn--danger" data-eq-preset="${escapeHtml(eq.id)}" data-preset="clear">Limpiar ficha</button>
+        <span class="preset-label">Atajos rápidos</span>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="abandon">Abandono sin energía</button>
+          <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="disassembled">Desarmado / faltantes</button>
+          <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="absent">No hallado</button>
+          <button type="button" class="preset-btn preset-btn--danger" data-eq-preset="${escapeHtml(eq.id)}" data-preset="clear">Limpiar ficha</button>
+        </div>
       </div>
 
       <div class="eq-section">
@@ -571,7 +579,7 @@ function renderEquipmentCardInnerHtml(eq) {
       <div class="eq-section">
         <p class="eq-section-title">6. Galería fotográfica de la máquina (${fotos.length})</p>
         <div class="photo-prelabel-bar">
-          <span class="prelabel-caption">Etiqueta al capturar:</span>
+          <span class="prelabel-caption">Etiqueta:</span>
           ${PHOTO_LABELS.map((lbl) => {
             const active = getSelectedPhotoLabel(eq.id) === lbl;
             return `<button type="button" class="prelabel-chip ${active ? 'is-active' : ''}" data-prelabel-target="${escapeHtml(eq.id)}" data-prelabel-val="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`;
@@ -1394,6 +1402,24 @@ function bindEvents() {
     if (t.dataset.closing) {
       appState.relevamiento.closing[t.dataset.closing] = t.value;
       scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.eqName) {
+      const eqId = t.dataset.eqName;
+      const eq = getEquipoById(eqId);
+      if (!eq) return;
+      eq.name = t.value;
+      const titleEl = document.getElementById(`eqtitle-${eqId}`);
+      if (titleEl) titleEl.textContent = eq.name;
+      if (obsTimers.has(`name-${eqId}`)) clearTimeout(obsTimers.get(`name-${eqId}`));
+      obsTimers.set(
+        `name-${eqId}`,
+        setTimeout(() => {
+          eq.name = eq.name.trim() || `Equipo #${String(eq.num).padStart(2, '0')}`;
+          if (titleEl) titleEl.textContent = eq.name;
+          persistEquipoNow(eq);
+        }, 220)
+      );
       return;
     }
     if (t.dataset.eqSerial) {
