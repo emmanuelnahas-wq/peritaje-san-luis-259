@@ -1,4 +1,5 @@
-import { DEFAULT_CLAUSES } from '../data/catalog.js';
+import { DEFAULT_CLAUSES, INMUEBLE_PHOTO_ID } from '../data/catalog.js';
+import { blobToBase64 } from './imageCompressor.js';
 
 export function escapeHtml(str) {
   return String(str == null ? '' : str)
@@ -58,6 +59,10 @@ export function computeStats(equipos, fotosByEquipo) {
     fotosSynced += fotos.filter((f) => f.syncStatus === 'synced').length;
   }
 
+  const inmuebleFotosList = fotosByEquipo[INMUEBLE_PHOTO_ID] || [];
+  totalFotos += inmuebleFotosList.length;
+  fotosSynced += inmuebleFotosList.filter((f) => f.syncStatus === 'synced').length;
+
   return {
     total: equipos.length,
     baseCount: equipos.length - adicionales,
@@ -74,7 +79,8 @@ export function computeStats(equipos, fotosByEquipo) {
     siFunc,
     conSignosAbandono,
     totalFotos,
-    fotosSynced
+    fotosSynced,
+    inmuebleFotos: inmuebleFotosList.length
   };
 }
 
@@ -142,6 +148,10 @@ export function generateFullReportText(state) {
   lines.push(`- Iluminación interior: ${e.iluminacion || 'No registrado'}`);
   lines.push(`- Indicios ambientales: ${e.indicios && e.indicios.length ? e.indicios.join('; ') : 'Ninguno marcado'}`);
   if (e.observaciones) lines.push(`- Observaciones de ingreso: ${e.observaciones}`);
+  const inmFotos = fotosByEquipo[INMUEBLE_PHOTO_ID] || [];
+  if (inmFotos.length > 0) {
+    lines.push(`- Fotos generales del inmueble (${inmFotos.length}): ${inmFotos.map((p) => `${p.code} [${p.label || 'Frente/Acceso'}]${p.driveUrl ? ` -> ${p.driveUrl}` : ''}`).join('; ')}`);
+  }
   lines.push('');
   lines.push(`2. SÍNTESIS CUANTITATIVA DEL INVENTARIO (${stats.total} ÍTEMS: ${stats.baseCount} base + ${stats.adicionales} adicionales)`);
   lines.push('----------------------------------------------------------------');
@@ -160,6 +170,7 @@ export function generateFullReportText(state) {
     const tagAdic = eq.isAdditional ? ' [ADICIONAL]' : '';
     lines.push(`[#${String(eq.num).padStart(2, '0')} · Sector ${eq.sector}]${tagAdic} ${eq.name}`);
     lines.push(`   Antecedente: ${eq.antecedent || ''}`);
+    if (eq.serialInfo) lines.push(`   Marca / Modelo / N.° Serie constatado: ${eq.serialInfo}`);
     lines.push(`   Presencia: ${eq.presence || 'Pendiente'} | Estado físico: ${eq.physicalState || 'Sin definir'} | Funcionamiento: ${eq.funcTest || 'Sin definir'}`);
     lines.push(`   Signos antigüedad/abandono: ${eq.signs && eq.signs.length ? eq.signs.join(', ') : 'Ninguno consignado'}`);
     lines.push(`   Faltantes/daños visibles: ${eq.missing && eq.missing.length ? eq.missing.join(', ') : 'Ninguno consignado'}`);
@@ -207,6 +218,7 @@ export function generateCsvReport(state) {
       'Sector',
       'Es_Adicional',
       'Equipo',
+      'Marca_Modelo_Serie',
       'Antecedente',
       'Presencia',
       'Estado_Fisico',
@@ -233,6 +245,7 @@ export function generateCsvReport(state) {
         eq.sector,
         eq.isAdditional ? 'SI' : 'NO',
         eq.name,
+        eq.serialInfo || '',
         eq.antecedent || '',
         eq.presence || '',
         eq.physicalState || '',
@@ -271,7 +284,7 @@ export function generatePrintableHtmlReport(state) {
         : '—';
       return `<tr>
         <td>${String(eq.num).padStart(2, '0')}</td>
-        <td><strong>${escapeHtml(eq.sector)}</strong>${eq.isAdditional ? ' <em>(Adic.)</em>' : ''}<br>${escapeHtml(eq.name)}</td>
+        <td><strong>${escapeHtml(eq.sector)}</strong>${eq.isAdditional ? ' <em>(Adic.)</em>' : ''}<br>${escapeHtml(eq.name)}${eq.serialInfo ? `<br><small><strong>Serie/Placa:</strong> ${escapeHtml(eq.serialInfo)}</small>` : ''}</td>
         <td>${escapeHtml(eq.presence || 'Pendiente')}</td>
         <td>${escapeHtml(eq.physicalState || '—')}</td>
         <td>${escapeHtml(eq.funcTest || '—')}</td>
@@ -331,6 +344,7 @@ export function generatePrintableHtmlReport(state) {
     <li><strong>Iluminación:</strong> ${escapeHtml(e.iluminacion || 'No registrado')}</li>
     <li><strong>Indicios ambientales:</strong> ${escapeHtml((e.indicios || []).join('; ') || 'Ninguno marcado')}</li>
     ${e.observaciones ? `<li><strong>Observaciones:</strong> ${escapeHtml(e.observaciones)}</li>` : ''}
+    ${(fotosByEquipo[INMUEBLE_PHOTO_ID] || []).length ? `<li><strong>Fotos del inmueble (${fotosByEquipo[INMUEBLE_PHOTO_ID].length}):</strong> ${fotosByEquipo[INMUEBLE_PHOTO_ID].map((p) => p.driveUrl ? `<a href="${escapeHtml(p.driveUrl)}" target="_blank">${escapeHtml(p.code)} [${escapeHtml(p.label)}]</a>` : `${escapeHtml(p.code)} [${escapeHtml(p.label)}]`).join(' · ')}</li>` : ''}
   </ul>
 
   <h2>2. Síntesis Cuantitativa</h2>
@@ -401,6 +415,108 @@ export function generateJsonBackup(state) {
     null,
     2
   );
+}
+
+export async function generatePhotoAnnexHtml(state) {
+  const { relevamiento, equipos, fotosByEquipo } = state;
+  const m = relevamiento.meta || {};
+  const entries = [];
+
+  const inmFotos = fotosByEquipo[INMUEBLE_PHOTO_ID] || [];
+  for (const p of inmFotos) {
+    entries.push({
+      photo: p,
+      title: 'Inmueble — Condiciones Generales (San Luis 259)',
+      sector: 'HOJA 1',
+      serialInfo: '',
+      physicalState: ''
+    });
+  }
+
+  for (const eq of equipos) {
+    const list = fotosByEquipo[eq.id] || [];
+    for (const p of list) {
+      entries.push({
+        photo: p,
+        title: `#${String(eq.num).padStart(2, '0')} · ${eq.name}`,
+        sector: `Sector ${eq.sector}${eq.isAdditional ? ' (Adicional)' : ''}`,
+        serialInfo: eq.serialInfo || '',
+        physicalState: eq.physicalState || eq.presence || ''
+      });
+    }
+  }
+
+  const cards = [];
+  for (const entry of entries) {
+    const p = entry.photo;
+    let dataUri = '';
+    if (p.blob) {
+      const b64 = await blobToBase64(p.blob);
+      dataUri = `data:image/jpeg;base64,${b64}`;
+    }
+    const timeStr = p.capturedAt
+      ? new Date(p.capturedAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+      : '';
+    cards.push(`<figure class="photo-figure">
+      ${dataUri ? `<img src="${dataUri}" alt="${escapeHtml(p.code)} — ${escapeHtml(entry.title)}">` : `<div class="no-img">Imagen no disponible</div>`}
+      <figcaption>
+        <div class="cap-top"><strong>${escapeHtml(p.code)}</strong> <span class="lbl">${escapeHtml(p.label || 'General')}</span></div>
+        <div class="cap-title">${escapeHtml(entry.sector)} · ${escapeHtml(entry.title)}</div>
+        ${entry.serialInfo ? `<div class="cap-meta"><strong>Marca/Serie:</strong> ${escapeHtml(entry.serialInfo)}</div>` : ''}
+        ${entry.physicalState ? `<div class="cap-meta"><strong>Estado:</strong> ${escapeHtml(entry.physicalState)}</div>` : ''}
+        <div class="cap-meta">${escapeHtml(timeStr)} · ${p.sizeKB || '?'} KB${p.driveUrl ? ` · <a href="${escapeHtml(p.driveUrl)}" target="_blank">Drive ↗</a>` : ''}</div>
+      </figcaption>
+    </figure>`);
+  }
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Anexo Fotográfico — ${escapeHtml(relevamiento.id)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #0b0c0c; margin: 0; padding: 20px; background: #fff; font-size: 12px; line-height: 1.35; }
+    .print-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f3f2f1; border: 1px solid #b1b4b6; padding: 10px 14px; margin-bottom: 16px; }
+    .print-btn { background: #162e51; color: #fff; border: 0; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    header { border-top: 6px solid #162e51; border-bottom: 2px solid #0b0c0c; padding: 10px 0; margin-bottom: 14px; }
+    h1 { font-size: 19px; margin: 0 0 6px; color: #162e51; }
+    .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px; font-size: 11.5px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .photo-figure { margin: 0; border: 1px solid #0b0c0c; background: #fff; break-inside: avoid; page-break-inside: avoid; display: flex; flex-direction: column; }
+    .photo-figure img { width: 100%; height: 225px; object-fit: cover; display: block; background: #e8e7e5; border-bottom: 1px solid #b1b4b6; }
+    .no-img { height: 225px; display: flex; align-items: center; justify-content: center; background: #f3f2f1; color: #505a5f; }
+    figcaption { padding: 8px; }
+    .cap-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; }
+    .lbl { background: #d2e2f1; color: #0c2d4a; padding: 1px 6px; font-weight: 700; font-size: 10px; text-transform: uppercase; }
+    .cap-title { font-weight: 700; margin-bottom: 3px; }
+    .cap-meta { color: #505a5f; font-size: 10.5px; margin-top: 2px; }
+    @media print {
+      body { padding: 0; }
+      .print-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <span><strong>Anexo Fotográfico listo para PDF</strong> — Total: ${entries.length} fotografía(s).</span>
+    <button type="button" class="print-btn" onclick="window.print()">Imprimir / Guardar como PDF</button>
+  </div>
+  <header>
+    <h1>ANEXO FOTOGRÁFICO — RELEVAMIENTO PERICIAL MECÁNICO</h1>
+    <div class="meta">
+      <div><strong>Expediente:</strong> ${escapeHtml(m.expediente)}</div>
+      <div><strong>ID Relevamiento:</strong> ${escapeHtml(relevamiento.id)}</div>
+      <div><strong>Domicilio:</strong> ${escapeHtml(m.domicilio)}</div>
+      <div><strong>Fecha / Horario:</strong> ${escapeHtml(m.fecha)} | ${escapeHtml(m.horaInicio)}</div>
+      <div><strong>Consultor Técnico:</strong> ${escapeHtml(m.consultor)}</div>
+      <div><strong>Total de registros:</strong> ${entries.length} fotografía(s)</div>
+    </div>
+  </header>
+  ${entries.length ? `<div class="grid">${cards.join('')}</div>` : `<p>No hay fotografías registradas aún en este relevamiento.</p>`}
+</body>
+</html>`;
 }
 
 export function downloadBlobFile(content, filename, mimeType = 'text/plain;charset=utf-8') {

@@ -16,6 +16,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      if (localStorage.getItem('peritaje-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (_e) {}
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -34,6 +41,7 @@
         </span>
         <span id="pending-pill" class="pending-pill">Pendientes sync: 0</span>
         <span id="save-status" class="save-status">INICIANDO DB…</span>
+        <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" title="Cambiar modo galpón oscuro / claro" aria-label="Cambiar modo claro u oscuro">🌙</button>
       </div>
     </header>
 
@@ -190,8 +198,19 @@
         </div>
 
         <div class="field-group" style="margin-top: var(--space-md);">
-          <label class="field-label" for="env-obs">Observaciones generales del local al ingreso</label>
+          <div class="obs-header-row">
+            <label class="field-label" for="env-obs">Observaciones generales del local al ingreso</label>
+            <button type="button" class="voice-btn" data-voice-target="env-obs" data-voice-kind="env" title="Dictar por voz">🎙️ Dictar</button>
+          </div>
           <textarea class="textarea-control" id="env-obs" data-env="observaciones"></textarea>
+        </div>
+
+        <h3 class="sub-heading">1.3 Registro fotográfico general del inmueble</h3>
+        <div class="inmueble-photo-panel">
+          <p class="field-hint" style="margin-bottom: var(--space-xs);">
+            Frente de San Luis 259, medidores EDET/Gasnor, candados, filtraciones y vistas panorámicas de la cuadra. Se comprimen y sincronizan como <strong>INMUEBLE</strong>.
+          </p>
+          <div id="inmueble-photos-container"></div>
         </div>
 
         <details class="collapse-inline">
@@ -399,6 +418,7 @@
         <div class="btn-row">
           <button type="button" class="btn" id="btn-export-txt">Descargar Informe (.TXT)</button>
           <button type="button" class="btn btn--secondary" id="btn-export-html">Descargar Informe Imprimible (.HTML / PDF)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-photo-annex">Descargar Anexo Fotográfico (.HTML / PDF)</button>
           <button type="button" class="btn btn--secondary" id="btn-export-csv">Descargar Planilla (.CSV)</button>
           <button type="button" class="btn btn--secondary" id="btn-export-json">Descargar Respaldo (.JSON)</button>
           <button type="button" class="btn btn--secondary" id="btn-copy-txt">Copiar texto del informe</button>

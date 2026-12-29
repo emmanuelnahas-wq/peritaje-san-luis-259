@@ -1,3 +1,4 @@
+import { INMUEBLE_PHOTO_ID } from '../data/catalog.js';
 import { blobToBase64, stringToBase64 } from '../utils/imageCompressor.js';
 import {
   formatCondicionesGenerales,
@@ -61,8 +62,11 @@ function buildDrivePhotoFilename(eq, photo) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9_-]+/g, '_');
-  const eqNum = String(eq ? eq.num : 0).padStart(2, '0');
   const code = String(photo.code || 'F').replace(/[^a-zA-Z0-9._-]+/g, '');
+  if (!eq && photo.equipoId === INMUEBLE_PHOTO_ID) {
+    return `SL259_INMUEBLE_${code}_${safeLabel}.jpg`;
+  }
+  const eqNum = String(eq ? eq.num : 0).padStart(2, '0');
   return `SL259_EQ${eqNum}_${code}_${safeLabel}.jpg`;
 }
 
@@ -80,6 +84,12 @@ export async function syncAllToGoogle({ state, config, onProgress = () => {} }) 
   const { relevamiento, equipos, fotosByEquipo } = state;
   const pendingPhotos = [];
   const eqById = {};
+  const inmList = fotosByEquipo[INMUEBLE_PHOTO_ID] || [];
+  for (const f of inmList) {
+    if (f.syncStatus !== 'synced') {
+      pendingPhotos.push(f);
+    }
+  }
   for (const eq of equipos) {
     eqById[eq.id] = eq;
     const list = fotosByEquipo[eq.id] || [];
@@ -126,7 +136,11 @@ export async function syncAllToGoogle({ state, config, onProgress = () => {} }) 
     signos_abandono: (eq.signs || []).join('; '),
     faltantes: (eq.missing || []).join('; '),
     prueba_funcionamiento: eq.funcTest || '',
-    observaciones: [eq.presence ? `Presencia: ${eq.presence}` : '', eq.observations || '']
+    observaciones: [
+      eq.serialInfo ? `Serie/Placa: ${eq.serialInfo}` : '',
+      eq.presence ? `Presencia: ${eq.presence}` : '',
+      eq.observations || ''
+    ]
       .filter(Boolean)
       .join(' | '),
     cantidad_fotos: (fotosByEquipo[eq.id] || []).length
@@ -164,7 +178,11 @@ export async function syncAllToGoogle({ state, config, onProgress = () => {} }) 
         id: p.id,
         id_relevamiento: relevamiento.id,
         id_equipo: p.equipoId,
-        nombre_equipo: eq ? eq.name : p.equipoId,
+        nombre_equipo: eq
+          ? eq.name
+          : p.equipoId === INMUEBLE_PHOTO_ID
+            ? 'Inmueble — Condiciones Generales (San Luis 259)'
+            : p.equipoId,
         etiqueta_foto: p.label || 'General',
         nombre_archivo: buildDrivePhotoFilename(eq, p),
         fecha_captura: p.capturedAt || new Date().toISOString(),

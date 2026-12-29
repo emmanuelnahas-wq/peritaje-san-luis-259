@@ -65,6 +65,7 @@ function buildBaseEquipos(relevamientoId) {
     signs: [],
     missing: [],
     funcTest: '',
+    serialInfo: '',
     photoRef: '',
     observations: '',
     isOpen: idx === 0,
@@ -189,6 +190,7 @@ export async function addCustomEquipo({ relevamientoId, name, sector, antecedent
     signs: [],
     missing: [],
     funcTest: '',
+    serialInfo: '',
     photoRef: '',
     observations: '',
     isOpen: true,
@@ -227,11 +229,21 @@ export async function addPhotoRecord(photoObj) {
     ...photoObj
   };
   await db.fotos.put(record);
-  const eq = await db.equipos.get(record.equipoId);
-  if (eq) {
-    eq.dirty = true;
-    eq.updatedAt = new Date().toISOString();
-    await db.equipos.put(eq);
+  if (record.equipoId === 'INMUEBLE') {
+    const rels = await db.relevamientos.toArray();
+    if (rels[0]) {
+      rels[0].dirty = true;
+      rels[0].syncStatus = 'pending';
+      rels[0].updatedAt = new Date().toISOString();
+      await db.relevamientos.put(rels[0]);
+    }
+  } else {
+    const eq = await db.equipos.get(record.equipoId);
+    if (eq) {
+      eq.dirty = true;
+      eq.updatedAt = new Date().toISOString();
+      await db.equipos.put(eq);
+    }
   }
   return record;
 }
@@ -252,11 +264,21 @@ export async function deletePhotoRecord(photoId) {
   const p = await db.fotos.get(photoId);
   if (!p) return;
   await db.fotos.delete(photoId);
-  const eq = await db.equipos.get(p.equipoId);
-  if (eq) {
-    eq.dirty = true;
-    eq.updatedAt = new Date().toISOString();
-    await db.equipos.put(eq);
+  if (p.equipoId === 'INMUEBLE') {
+    const rels = await db.relevamientos.toArray();
+    if (rels[0]) {
+      rels[0].dirty = true;
+      rels[0].syncStatus = 'pending';
+      rels[0].updatedAt = new Date().toISOString();
+      await db.relevamientos.put(rels[0]);
+    }
+  } else {
+    const eq = await db.equipos.get(p.equipoId);
+    if (eq) {
+      eq.dirty = true;
+      eq.updatedAt = new Date().toISOString();
+      await db.equipos.put(eq);
+    }
   }
 }
 

@@ -6,6 +6,8 @@ import {
   MISSING_OPTIONS,
   QUICK_OBS_CHIPS,
   PHOTO_LABELS,
+  INMUEBLE_PHOTO_ID,
+  INMUEBLE_PHOTO_LABELS,
   DEFAULT_CLAUSES
 } from './data/catalog.js';
 import {
@@ -30,6 +32,7 @@ import {
   generateFullReportText,
   generateCsvReport,
   generatePrintableHtmlReport,
+  generatePhotoAnnexHtml,
   generateJsonBackup,
   downloadBlobFile
 } from './utils/reportGenerator.js';
@@ -39,7 +42,135 @@ let appState = null;
 let isSyncing = false;
 let pendingSetupNotice = '';
 const photoObjectUrls = new Map();
+const activePhotoLabelByTarget = new Map();
+let activeRecognition = null;
+let activeVoiceBtn = null;
 let relSaveTimer = null;
+
+function getSelectedPhotoLabel(targetId) {
+  if (activePhotoLabelByTarget.has(targetId)) {
+    return activePhotoLabelByTarget.get(targetId);
+  }
+  return targetId === INMUEBLE_PHOTO_ID ? INMUEBLE_PHOTO_LABELS[0] : PHOTO_LABELS[0];
+}
+
+function getLabelOptionsForTarget(targetId) {
+  return targetId === INMUEBLE_PHOTO_ID ? INMUEBLE_PHOTO_LABELS : PHOTO_LABELS;
+}
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  const btn = document.getElementById('btn-theme-toggle');
+  if (btn) {
+    btn.textContent = isDark ? '☀️' : '🌙';
+    btn.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo galpón oscuro';
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', isDark ? '#0f1419' : '#162e51');
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  try {
+    localStorage.setItem('peritaje-theme', next);
+  } catch (_e) {}
+  applyTheme(next);
+}
+
+function stopVoiceDictation() {
+  if (activeRecognition) {
+    try {
+      activeRecognition.stop();
+    } catch (_e) {}
+    activeRecognition = null;
+  }
+  if (activeVoiceBtn) {
+    activeVoiceBtn.classList.remove('is-recording');
+    activeVoiceBtn.textContent = '🎙️ Dictar';
+    activeVoiceBtn = null;
+  }
+}
+
+function toggleVoiceDictation(btn, targetInputId, kind) {
+  if (activeVoiceBtn === btn) {
+    stopVoiceDictation();
+    return;
+  }
+  stopVoiceDictation();
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    setSaveStatus('SIN DICTADO NAVEGADOR (USÁ MICRÓFONO TECLADO)', 'error');
+    return;
+  }
+
+  const textarea = document.getElementById(targetInputId);
+  if (!textarea) return;
+
+  try {
+    const rec = new SpeechRec();
+    rec.lang = 'es-AR';
+    rec.interimResults = false;
+    rec.continuous = false;
+
+    activeRecognition = rec;
+    activeVoiceBtn = btn;
+    btn.classList.add('is-recording');
+    btn.textContent = '⏹ Detener';
+
+    rec.onresult = async (event) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      transcript = transcript.trim();
+      if (!transcript) return;
+
+      const current = textarea.value.trim();
+      textarea.value = current ? `${current} ${transcript}` : transcript;
+
+      if (kind === 'env') {
+        appState.relevamiento.env.observaciones = textarea.value;
+        scheduleRelevamientoSave(true);
+      } else {
+        const eqId = textarea.dataset.eqObs;
+        const eq = getEquipoById(eqId);
+        if (eq) {
+          eq.observations = textarea.value;
+          refreshCardHeaderOnly(eqId);
+          updateHeaderMetrics();
+          await persistEquipoNow(eq);
+        }
+      }
+    };
+
+    rec.onerror = (ev) => {
+      if (ev && ev.error === 'network') {
+        setSaveStatus('DICTADO REQUIERE RED (USÁ MICRÓFONO TECLADO)', 'error');
+      } else if (ev && ev.error !== 'aborted') {
+        setSaveStatus('ERROR DICTADO DE VOZ', 'error');
+      }
+      stopVoiceDictation();
+    };
+
+    rec.onend = () => {
+      stopVoiceDictation();
+    };
+
+    rec.start();
+  } catch (_err) {
+    stopVoiceDictation();
+    setSaveStatus('NO SE PUDO INICIAR DICTADO', 'error');
+  }
+}
 
 function getPhotoUrl(photo) {
   if (!photo || !photo.blob) return '';
@@ -226,6 +357,38 @@ function hydrateSheet1() {
   setVal('env-ilum', e.iluminacion);
   setVal('env-obs', e.observaciones);
   renderEnvIndicios();
+  renderInmueblePhotos();
+}
+
+function renderInmueblePhotos() {
+  const container = document.getElementById('inmueble-photos-container');
+  if (!container) return;
+  const fotos = getFotosForEquipo(INMUEBLE_PHOTO_ID);
+  const selectedLabel = getSelectedPhotoLabel(INMUEBLE_PHOTO_ID);
+  const labelChips = INMUEBLE_PHOTO_LABELS.map(
+    (lbl) => `<button type="button" class="prelabel-chip ${selectedLabel === lbl ? 'is-active' : ''}" data-prelabel-target="${INMUEBLE_PHOTO_ID}" data-prelabel-val="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`
+  ).join('');
+
+  container.innerHTML = `<div class="photo-prelabel-bar">
+      <span class="prelabel-caption">Etiqueta al capturar:</span>
+      ${labelChips}
+    </div>
+    <div class="photo-controls">
+      <label class="file-label-btn file-label-btn--primary">
+        <span>Sacar foto (Cámara)</span>
+        <input type="file" accept="image/*" capture="environment" class="sr-only-input" data-photo-input="${INMUEBLE_PHOTO_ID}">
+      </label>
+      <label class="file-label-btn">
+        <span>Subir fotos (Galería)</span>
+        <input type="file" accept="image/*" multiple class="sr-only-input" data-photo-input="${INMUEBLE_PHOTO_ID}">
+      </label>
+    </div>
+    <div id="photo-status-${INMUEBLE_PHOTO_ID}" class="field-hint" style="display:none;color:var(--primary);font-weight:700;"></div>
+    ${
+      fotos.length > 0
+        ? `<div class="photo-grid">${fotos.map((p) => renderPhotoCardHtml(null, p)).join('')}</div>`
+        : `<p class="field-hint">Sin fotografías generales del inmueble aún.</p>`
+    }`;
 }
 
 // ==================== HOJAS 2 y 3 ====================
@@ -247,6 +410,7 @@ function getStatusBadgeHtml(eq, fotos) {
 
 function buildCardSummaryLine(eq, fotos) {
   const parts = [];
+  if (eq.serialInfo) parts.push(`Serie: ${eq.serialInfo}`);
   if (eq.presence) parts.push(eq.presence);
   if (eq.physicalState) parts.push(`Estado: ${eq.physicalState}`);
   if (eq.funcTest) parts.push(eq.funcTest);
@@ -263,9 +427,12 @@ function getCardAccentClass(eq, fotos) {
 
 function renderPhotoCardHtml(eq, p) {
   const url = getPhotoUrl(p);
-  const labelOptions = PHOTO_LABELS.map(
-    (lbl) => `<option value="${escapeHtml(lbl)}" ${p.label === lbl ? 'selected' : ''}>${escapeHtml(lbl)}</option>`
-  ).join('');
+  const targetId = eq ? eq.id : INMUEBLE_PHOTO_ID;
+  const availableLabels = getLabelOptionsForTarget(targetId);
+  const labelOptions = availableLabels
+    .map((lbl) => `<option value="${escapeHtml(lbl)}" ${p.label === lbl ? 'selected' : ''}>${escapeHtml(lbl)}</option>`)
+    .join('');
+  const zoomTitle = eq ? eq.name : 'Inmueble — San Luis 259';
 
   const syncTag =
     p.syncStatus === 'synced' && p.driveUrl
@@ -279,16 +446,16 @@ function renderPhotoCardHtml(eq, p) {
     : '';
 
   return `<div class="photo-card">
-    <button type="button" class="photo-thumb-btn" data-zoom-photo="${escapeHtml(p.id)}" data-zoom-caption="${escapeHtml(`${p.code} · ${eq.name} (${p.label || 'General'})`)}">
+    <button type="button" class="photo-thumb-btn" data-zoom-photo="${escapeHtml(p.id)}" data-zoom-caption="${escapeHtml(`${p.code} · ${zoomTitle} (${p.label || availableLabels[0]})`)}">
       ${url ? `<img class="photo-thumb" src="${url}" alt="Foto ${escapeHtml(p.code)}" loading="lazy">` : `<div class="photo-thumb" style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.75rem;">${escapeHtml(p.code)}</div>`}
     </button>
-    <select class="photo-label-select" data-photo-label="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(eq.id)}" aria-label="Etiqueta de foto ${escapeHtml(p.code)}">
+    <select class="photo-label-select" data-photo-label="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(targetId)}" aria-label="Etiqueta de foto ${escapeHtml(p.code)}">
       ${labelOptions}
     </select>
     <span class="photo-meta"><strong>${escapeHtml(p.code)}</strong> · ${p.sizeKB || '?'} KB${p.width && p.height ? ` · ${p.width}×${p.height}` : ''}${timeStr ? ` · ${timeStr}` : ''}</span>
     <div class="photo-footer-row">
       ${syncTag}
-      <button type="button" class="btn btn--secondary btn--sm" style="min-height:30px;padding:2px 8px;font-size:0.75rem;" data-delete-photo="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(eq.id)}">Eliminar</button>
+      <button type="button" class="btn btn--secondary btn--sm" style="min-height:30px;padding:2px 8px;font-size:0.75rem;" data-delete-photo="${escapeHtml(p.id)}" data-eq-id="${escapeHtml(targetId)}">Eliminar</button>
     </div>
   </div>`;
 }
@@ -323,7 +490,20 @@ function renderEquipmentCardInnerHtml(eq) {
       <div class="eq-header-badges" id="badges-${escapeHtml(eq.id)}">${adicBadge}${badgeHtml}</div>
     </button>
     <div class="eq-body">
-      <p class="field-hint" style="margin-bottom: var(--space-md);"><strong>Guía de inspección:</strong> ${escapeHtml(eq.detail || '')}</p>
+      <p class="field-hint" style="margin-bottom: var(--space-sm);"><strong>Guía de inspección:</strong> ${escapeHtml(eq.detail || '')}</p>
+
+      <div class="field-group" style="margin-bottom: var(--space-md);">
+        <label class="field-label" for="serial-${escapeHtml(eq.id)}" style="font-size:0.875rem;">Marca / Modelo / N.° de Serie constatado</label>
+        <input class="input-control" type="text" id="serial-${escapeHtml(eq.id)}" data-eq-serial="${escapeHtml(eq.id)}" value="${escapeHtml(eq.serialInfo || '')}" placeholder="Ej. PIT N.° 1.228.533 · o 'Sin placa legible'">
+      </div>
+
+      <div class="preset-bar" aria-label="Atajos rápidos de carga">
+        <span class="preset-label">Atajo:</span>
+        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="abandon">Abandono sin energía</button>
+        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="disassembled">Desarmado / faltantes</button>
+        <button type="button" class="preset-btn" data-eq-preset="${escapeHtml(eq.id)}" data-preset="absent">No hallado</button>
+        <button type="button" class="preset-btn preset-btn--danger" data-eq-preset="${escapeHtml(eq.id)}" data-preset="clear">Limpiar ficha</button>
+      </div>
 
       <div class="eq-section">
         <p class="eq-section-title">1. Constatación de existencia física</p>
@@ -390,7 +570,13 @@ function renderEquipmentCardInnerHtml(eq) {
 
       <div class="eq-section">
         <p class="eq-section-title">6. Galería fotográfica de la máquina (${fotos.length})</p>
-        <p class="field-hint" style="margin-bottom: var(--space-sm);">Cada foto se comprime automáticamente en el dispositivo (máx. 1600 px, JPEG 0.8) y se guarda en IndexedDB.</p>
+        <div class="photo-prelabel-bar">
+          <span class="prelabel-caption">Etiqueta al capturar:</span>
+          ${PHOTO_LABELS.map((lbl) => {
+            const active = getSelectedPhotoLabel(eq.id) === lbl;
+            return `<button type="button" class="prelabel-chip ${active ? 'is-active' : ''}" data-prelabel-target="${escapeHtml(eq.id)}" data-prelabel-val="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`;
+          }).join('')}
+        </div>
         <div class="photo-controls">
           <label class="file-label-btn file-label-btn--primary">
             <span>Sacar foto (Cámara)</span>
@@ -414,7 +600,10 @@ function renderEquipmentCardInnerHtml(eq) {
       </div>
 
       <div class="eq-section">
-        <label class="field-label" for="obs-${escapeHtml(eq.id)}">7. Observaciones técnicas puntuales</label>
+        <div class="obs-header-row">
+          <label class="field-label" for="obs-${escapeHtml(eq.id)}">7. Observaciones técnicas puntuales</label>
+          <button type="button" class="voice-btn" data-voice-target="obs-${escapeHtml(eq.id)}" data-voice-kind="eq" title="Dictar por voz">🎙️ Dictar</button>
+        </div>
         <p class="field-hint" style="margin-bottom: var(--space-xs);">Inserción rápida de notas técnicas frecuentes:</p>
         <div class="chip-row">
           ${QUICK_OBS_CHIPS.map(
@@ -693,40 +882,43 @@ function showFeedback(elementId, msg, type = 'success') {
 }
 
 // ==================== FOTOS ====================
-async function handlePhotoFilesSelected(eqId, inputEl) {
+async function handlePhotoFilesSelected(targetId, inputEl) {
   const files = Array.from(inputEl.files || []);
   if (files.length === 0) return;
-  const eq = getEquipoById(eqId);
-  if (!eq) return;
+  const isInmueble = targetId === INMUEBLE_PHOTO_ID;
+  const eq = isInmueble ? null : getEquipoById(targetId);
+  if (!isInmueble && !eq) return;
 
-  const statusEl = document.getElementById(`photo-status-${eqId}`);
+  const statusEl = document.getElementById(`photo-status-${targetId}`);
   if (statusEl) {
     statusEl.style.display = 'block';
+    statusEl.style.color = 'var(--primary)';
     statusEl.textContent = `Comprimiendo ${files.length} foto(s) y guardando en IndexedDB…`;
   }
 
-  const eqNum = String(eq.num).padStart(2, '0');
-  if (!appState.fotosByEquipo[eqId]) appState.fotosByEquipo[eqId] = [];
+  const codePrefix = isInmueble ? 'INM' : String(eq.num).padStart(2, '0');
+  const selectedLabel = getSelectedPhotoLabel(targetId);
+  if (!appState.fotosByEquipo[targetId]) appState.fotosByEquipo[targetId] = [];
 
   try {
     let added = 0;
     for (const file of files) {
       const compressed = await compressImageFile(file, { maxSide: 1600, quality: 0.8 });
-      const currentList = appState.fotosByEquipo[eqId];
+      const currentList = appState.fotosByEquipo[targetId];
       // Evitar códigos duplicados si hubo eliminaciones previas
       const seq = currentList.reduce((max, p) => {
         const m = String(p.code || '').match(/\.(\d+)$/);
         return Math.max(max, m ? Number(m[1]) : 0);
       }, 0) + 1;
 
-      const code = `F-${eqNum}.${seq}`;
-      const photoId = `foto-${eqId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const code = `F-${codePrefix}.${seq}`;
+      const photoId = `foto-${targetId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const record = await addPhotoRecord({
         id: photoId,
         relevamientoId: appState.relevamiento.id,
-        equipoId: eqId,
+        equipoId: targetId,
         code,
-        label: 'General',
+        label: selectedLabel,
         filename: `${code}_${file.name.replace(/\.[^.]+$/, '')}.jpg`,
         blob: compressed.blob,
         sizeKB: compressed.sizeKB,
@@ -738,16 +930,21 @@ async function handlePhotoFilesSelected(eqId, inputEl) {
       added++;
     }
     inputEl.value = '';
-    eq.dirty = true;
-    refreshSingleEquipmentCard(eqId);
+    if (isInmueble) {
+      appState.relevamiento.dirty = true;
+      renderInmueblePhotos();
+    } else {
+      eq.dirty = true;
+      refreshSingleEquipmentCard(targetId);
+    }
     updateHeaderMetrics();
     markSavedNow();
     await updatePendingIndicator();
-    if (added > 0 && statusEl) {
-      const newStatus = document.getElementById(`photo-status-${eqId}`);
+    if (added > 0) {
+      const newStatus = document.getElementById(`photo-status-${targetId}`);
       if (newStatus) {
         newStatus.style.display = 'block';
-        newStatus.textContent = `${added} foto(s) comprimida(s) y guardada(s) localmente.`;
+        newStatus.textContent = `${added} foto(s) guardada(s) como "${selectedLabel}".`;
         setTimeout(() => {
           newStatus.style.display = 'none';
         }, 3000);
@@ -903,6 +1100,79 @@ function bindEvents() {
       return;
     }
 
+    if (target.id === 'btn-theme-toggle') {
+      toggleTheme();
+      return;
+    }
+    if (target.dataset.prelabelTarget) {
+      const tId = target.dataset.prelabelTarget;
+      const val = target.dataset.prelabelVal;
+      activePhotoLabelByTarget.set(tId, val);
+      const bar = target.closest('.photo-prelabel-bar');
+      if (bar) {
+        bar.querySelectorAll('.prelabel-chip').forEach((chip) => {
+          chip.classList.toggle('is-active', chip.dataset.prelabelVal === val);
+        });
+      }
+      return;
+    }
+    if (target.dataset.voiceTarget) {
+      toggleVoiceDictation(target, target.dataset.voiceTarget, target.dataset.voiceKind);
+      return;
+    }
+    if (target.dataset.eqPreset) {
+      const eq = getEquipoById(target.dataset.eqPreset);
+      if (!eq) return;
+      const preset = target.dataset.preset;
+      if (preset === 'clear') {
+        if (target.dataset.armed !== 'true') {
+          target.dataset.armed = 'true';
+          target.textContent = 'Confirmar limpieza';
+          return;
+        }
+        eq.presence = '';
+        eq.physicalState = '';
+        eq.signs = [];
+        eq.missing = [];
+        eq.funcTest = '';
+        eq.serialInfo = '';
+        eq.observations = '';
+      } else if (preset === 'abandon') {
+        eq.presence = 'Presente completo';
+        eq.physicalState = 'Malo';
+        const s = new Set(eq.signs || []);
+        s.add('Óxido superficial');
+        s.add('Polvo y telas de araña');
+        eq.signs = Array.from(s);
+        eq.funcTest = 'Imposible verificar (sin energía/gas)';
+      } else if (preset === 'disassembled') {
+        eq.presence = 'Presente parcial / desmantelado';
+        eq.physicalState = 'Inservible / Chatarra';
+        const s = new Set(eq.signs || []);
+        s.add('Corrosión profunda / picaduras');
+        s.add('Polvo y telas de araña');
+        eq.signs = Array.from(s);
+        const m = new Set(eq.missing || []);
+        m.add('Equipo desarmado / desmantelado');
+        eq.missing = Array.from(m);
+        eq.funcTest = 'Imposible verificar (desarmado/faltantes)';
+      } else if (preset === 'absent') {
+        eq.presence = 'No hallado en el local';
+        eq.physicalState = '';
+        eq.signs = [];
+        eq.missing = [];
+        eq.funcTest = '';
+        const note = 'No hallado en el local durante el recorrido.';
+        const cur = (eq.observations || '').trim();
+        if (!cur.includes('No hallado en el local')) {
+          eq.observations = cur ? `${cur} | ${note}` : note;
+        }
+      }
+      refreshSingleEquipmentCard(eq.id);
+      updateHeaderMetrics();
+      await persistEquipoNow(eq);
+      return;
+    }
     if (target.dataset.sheet) {
       goToSheet(Number(target.dataset.sheet));
       return;
@@ -984,9 +1254,14 @@ function bindEvents() {
       if (appState.fotosByEquipo[eqId]) {
         appState.fotosByEquipo[eqId] = appState.fotosByEquipo[eqId].filter((p) => p.id !== photoId);
       }
-      const eq = getEquipoById(eqId);
-      if (eq) eq.dirty = true;
-      refreshSingleEquipmentCard(eqId);
+      if (eqId === INMUEBLE_PHOTO_ID) {
+        appState.relevamiento.dirty = true;
+        renderInmueblePhotos();
+      } else {
+        const eq = getEquipoById(eqId);
+        if (eq) eq.dirty = true;
+        refreshSingleEquipmentCard(eqId);
+      }
       updateHeaderMetrics();
       markSavedNow();
       await updatePendingIndicator();
@@ -1076,7 +1351,11 @@ function bindEvents() {
         const idx = appState.fotosByEquipo[eqId].findIndex((p) => p.id === photoId);
         if (idx >= 0) appState.fotosByEquipo[eqId][idx] = updated;
       }
-      refreshSingleEquipmentCard(eqId);
+      if (eqId === INMUEBLE_PHOTO_ID) {
+        renderInmueblePhotos();
+      } else {
+        refreshSingleEquipmentCard(eqId);
+      }
       markSavedNow();
       await updatePendingIndicator();
       return;
@@ -1115,6 +1394,19 @@ function bindEvents() {
     if (t.dataset.closing) {
       appState.relevamiento.closing[t.dataset.closing] = t.value;
       scheduleRelevamientoSave(true);
+      return;
+    }
+    if (t.dataset.eqSerial) {
+      const eqId = t.dataset.eqSerial;
+      const eq = getEquipoById(eqId);
+      if (!eq) return;
+      eq.serialInfo = t.value;
+      refreshCardHeaderOnly(eqId);
+      if (obsTimers.has(`ser-${eqId}`)) clearTimeout(obsTimers.get(`ser-${eqId}`));
+      obsTimers.set(
+        `ser-${eqId}`,
+        setTimeout(() => persistEquipoNow(eq), 220)
+      );
       return;
     }
     if (t.dataset.eqObs) {
@@ -1263,6 +1555,36 @@ function bindEvents() {
     showFeedback('export-feedback', 'Informe HTML imprimible descargado. Ábralo e imprima como PDF si lo necesita.', 'success');
   });
 
+  document.getElementById('btn-export-photo-annex')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    const stats = computeStats(appState.equipos, appState.fotosByEquipo);
+    if (stats.totalFotos === 0) {
+      showFeedback('export-feedback', 'Todavía no hay fotografías cargadas para armar el Anexo Fotográfico.', 'warning');
+      return;
+    }
+    btn.disabled = true;
+    const origText = btn.textContent;
+    btn.textContent = 'Generando Anexo Fotográfico…';
+    try {
+      const html = await generatePhotoAnnexHtml(appState);
+      downloadBlobFile(
+        html,
+        `Anexo_Fotografico_SanLuis259_${dateTag()}.html`,
+        'text/html;charset=utf-8'
+      );
+      showFeedback(
+        'export-feedback',
+        `Anexo Fotográfico (.HTML) descargado con ${stats.totalFotos} foto(s) embebida(s). Ábralo y toque "Imprimir / Guardar como PDF".`,
+        'success'
+      );
+    } catch (err) {
+      showFeedback('export-feedback', `No se pudo generar el anexo: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  });
+
   document.getElementById('btn-export-csv')?.addEventListener('click', () => {
     downloadBlobFile(
       `\uFEFF${generateCsvReport(appState)}`,
@@ -1361,6 +1683,12 @@ async function applySetupFromUrlHash() {
 }
 
 async function initApp() {
+  try {
+    const savedTheme = localStorage.getItem('peritaje-theme');
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  } catch (_e) {
+    applyTheme('light');
+  }
   updateConnectivityIndicator();
   try {
     await initDatabase();

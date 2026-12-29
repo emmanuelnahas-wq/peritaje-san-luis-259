@@ -87,6 +87,42 @@
   --dur-micro: 120ms;
 }
 
+/* Modo Galpón Oscuro (alto contraste) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f1419;
+  --surface-container-low: #182028;
+  --surface-container: #222d38;
+  --surface-container-high: #2b3846;
+
+  --on-surface: #f2f5f7;
+  --on-surface-variant: #b3c0cc;
+
+  --outline: #8ba0b3;
+  --outline-variant: #3b4b5a;
+
+  --primary: #3b7dd8;
+  --on-primary: #ffffff;
+  --primary-container: #1b3656;
+  --on-primary-container: #d8e9ff;
+  --secondary: #9a74f0;
+  --tertiary: #6ca6f0;
+  --error: #f05a44;
+  --on-error: #ffffff;
+
+  --button-ledge-primary: #070b0f;
+  --button-ledge-secondary: #0a1016;
+
+  --positive: #2fb872;
+  --positive-container: #103322;
+  --on-positive-container: #9ef0c2;
+  --warning: #f09a2b;
+  --warning-container: #3a260a;
+  --on-warning-container: #ffd599;
+  --error-container: #3f1813;
+  --on-error-container: #ffb8ad;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
   overflow-x: clip;
@@ -197,6 +233,140 @@ button, input, select, textarea {
 }
 .save-status.is-saved { color: var(--positive); }
 .save-status.is-error { color: var(--error); }
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border: 1px solid var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.theme-toggle-btn:hover { background: var(--surface-container); }
+.theme-toggle-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  box-shadow: var(--focus-bar);
+}
+
+/* Atajos en 1 toque por ficha (Opción 2) */
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-md);
+  padding: 8px;
+  background: var(--background);
+  border: 1px solid var(--outline-variant);
+  border-left: 4px solid var(--tertiary);
+  align-items: center;
+}
+.preset-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+  margin-right: 4px;
+}
+.preset-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.preset-btn:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+.preset-btn--danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+.preset-btn--danger:hover {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+
+/* Selector compacto de etiqueta previa a la foto (Opción 3) */
+.photo-prelabel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.prelabel-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  margin-right: 2px;
+}
+.prelabel-chip {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--outline-variant);
+  background: var(--background);
+  color: var(--on-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.prelabel-chip:hover { border-color: var(--on-surface); }
+.prelabel-chip.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+/* Dictado por voz (Opción 4) */
+.obs-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: 4px;
+}
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--outline);
+  background: var(--background);
+  color: var(--on-surface);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.voice-btn:hover { background: var(--primary-container); color: var(--on-primary-container); }
+.voice-btn.is-recording {
+  background: var(--error);
+  color: var(--on-error);
+  border-color: var(--error);
+}
+
+/* Galería del inmueble (Opción 5) */
+.inmueble-photo-panel {
+  border: 1px solid var(--outline-variant);
+  border-left: var(--inset-rule);
+  background: var(--surface-container-low);
+  padding: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
 
 .title-block {
   padding: var(--space-lg) 0 var(--space-md);

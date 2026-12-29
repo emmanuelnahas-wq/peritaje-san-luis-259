@@ -207,10 +207,22 @@ export const QUICK_OBS_CHIPS = [
   'Corrosión compatible con >5 años de inactividad',
   'Preexistente Anexo I Contrato 2008',
   'Sin motor / cables cortados',
-  'No hallado en el local durante el recorrido'
+  'No hallado en el local durante el recorrido',
+  'Motor bloqueado / sin giro',
+  'Tablero sin térmicas ni contactores',
+  'Sin correas / transmisión incompleta',
+  'Óxido perforante / picaduras severas'
 ];
 
 export const PHOTO_LABELS = ['General', 'Placa-Serie', 'Daño-Faltante'];
+
+export const INMUEBLE_PHOTO_ID = 'INMUEBLE';
+export const INMUEBLE_PHOTO_LABELS = [
+  'Frente/Acceso',
+  'Medidores/Servicios',
+  'Ambiente/Abandono',
+  'Filtraciones/Edilicio'
+];
 
 export const DEFAULT_CLAUSES = [
   {
