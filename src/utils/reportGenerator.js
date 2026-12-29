@@ -1,4 +1,5 @@
 import { DEFAULT_CLAUSES, INMUEBLE_PHOTO_ID } from '../data/catalog.js';
+import { ESC371_SECTIONS } from '../data/esc371Catalog.js';
 import { blobToBase64 } from './imageCompressor.js';
 
 export function escapeHtml(str) {
@@ -385,7 +386,7 @@ export function generatePrintableHtmlReport(state) {
 }
 
 export function generateJsonBackup(state) {
-  const { relevamiento, equipos, fotosByEquipo } = state;
+  const { relevamiento, equipos, esc371Items = [], fotosByEquipo } = state;
   const photosMetadata = [];
   for (const eqId of Object.keys(fotosByEquipo)) {
     for (const f of fotosByEquipo[eqId]) {
@@ -410,11 +411,307 @@ export function generateJsonBackup(state) {
       exportedAt: new Date().toISOString(),
       relevamiento,
       equipos,
+      esc371Items,
       fotos: photosMetadata
     },
     null,
     2
   );
+}
+
+// ==================== INVENTARIO COMPLETO ESCRITURA N.° 371/2021 (HOJA 5) ====================
+export function isEsc371Relevado(item) {
+  if (!item) return false;
+  return (
+    (item.cotejo && item.cotejo !== 'Pendiente') ||
+    (item.estadoFisico && item.estadoFisico !== 'Sin relevar') ||
+    Boolean(item.notas && item.notas.trim().length > 0)
+  );
+}
+
+export function computeEsc371Stats(esc371Items = []) {
+  let relevados = 0;
+  let presentes = 0;
+  let noEncontrados = 0;
+  let difiere = 0;
+  let bueno = 0;
+  let regular = 0;
+  let maloInservible = 0;
+  let desarmado = 0;
+  let preexistentes = 0;
+
+  const bySectionMap = {};
+  for (const sec of ESC371_SECTIONS) {
+    bySectionMap[sec.id] = {
+      id: sec.id,
+      title: sec.title,
+      total: 0,
+      relevados: 0,
+      presentes: 0,
+      noEncontrados: 0,
+      preexistentes: 0
+    };
+  }
+
+  for (const it of esc371Items) {
+    const rev = isEsc371Relevado(it);
+    const hasPre = Boolean(it.preObservation && it.preObservation !== 'Sin observación');
+    if (rev) relevados++;
+    if (hasPre) preexistentes++;
+    if (it.cotejo === 'Presente') presentes++;
+    if (it.cotejo === 'No encontrado') noEncontrados++;
+    if (it.cotejo === 'Difiere marca/modelo') difiere++;
+    if (it.estadoFisico === 'Bueno') bueno++;
+    if (it.estadoFisico === 'Regular') regular++;
+    if (it.estadoFisico === 'Malo / Inservible') maloInservible++;
+    if (it.estadoFisico === 'Desarmado') desarmado++;
+
+    const sb = bySectionMap[it.sectionId];
+    if (sb) {
+      sb.total++;
+      if (rev) sb.relevados++;
+      if (it.cotejo === 'Presente') sb.presentes++;
+      if (it.cotejo === 'No encontrado') sb.noEncontrados++;
+      if (hasPre) sb.preexistentes++;
+    }
+  }
+
+  const total = esc371Items.length;
+  return {
+    total,
+    relevados,
+    pendientes: total - relevados,
+    presentes,
+    noEncontrados,
+    difiere,
+    bueno,
+    regular,
+    maloInservible,
+    desarmado,
+    preexistentes,
+    avancePct: total > 0 ? Math.round((relevados / total) * 100) : 0,
+    bySection: ESC371_SECTIONS.map((s) => bySectionMap[s.id])
+  };
+}
+
+export function generateEsc371ReportText(state) {
+  const { relevamiento, esc371Items = [] } = state;
+  const stats = computeEsc371Stats(esc371Items);
+  const m = (relevamiento && relevamiento.meta) || {};
+  const lines = [];
+
+  lines.push('RELEVAMIENTO DE INVENTARIO COMPLETO — ESCRITURA N.° 371/2021 (EDMUNDO DAVID)');
+  lines.push('============================================================================');
+  lines.push(`Expediente: ${m.expediente || ''}`);
+  lines.push(`Domicilio: ${m.domicilio || ''}`);
+  lines.push(`Fecha y horario: ${m.fecha || ''} | ${m.horaInicio || ''}`);
+  lines.push(`Consultor Técnico: ${m.consultor || ''}`);
+  lines.push(`Perito Oficial: ${m.peritoOficial || 'No consignado'}`);
+  lines.push('');
+  lines.push('1. SÍNTESIS CUANTITATIVA');
+  lines.push('----------------------------------------------------------------------------');
+  lines.push(`- Total de ítems: ${stats.total} | Relevados: ${stats.relevados} (${stats.avancePct}%) | Pendientes: ${stats.pendientes}`);
+  lines.push(`- Cotejo en sitio -> Presentes: ${stats.presentes} | No encontrados: ${stats.noEncontrados} | Difiere marca/modelo: ${stats.difiere}`);
+  lines.push(`- Estado físico -> Bueno: ${stats.bueno} | Regular: ${stats.regular} | Malo / Inservible: ${stats.maloInservible} | Desarmado: ${stats.desarmado}`);
+  lines.push(`- Con falla/faltante preexistente en 2021: ${stats.preexistentes}`);
+  lines.push('');
+  lines.push('2. RESUMEN POR SECCIÓN');
+  lines.push('----------------------------------------------------------------------------');
+  for (const sb of stats.bySection) {
+    lines.push(`- ${sb.title}: ${sb.relevados}/${sb.total} relevados (Presentes: ${sb.presentes} | No enc.: ${sb.noEncontrados} | Preexist.: ${sb.preexistentes})`);
+  }
+  lines.push('');
+  lines.push('3. DETALLE POR ÍTEM (150 ÍTEMS)');
+  lines.push('----------------------------------------------------------------------------');
+  for (const sec of ESC371_SECTIONS) {
+    lines.push(`\n### ${sec.title}`);
+    const list = esc371Items.filter((x) => x.sectionId === sec.id);
+    for (const it of list) {
+      const subTxt = it.subsector ? ` [${it.subsector}]` : '';
+      const preTxt = it.preObservation && it.preObservation !== 'Sin observación' ? ` | Obs. 2021: ${it.preObservation}` : '';
+      lines.push(`[#${String(it.num).padStart(3, '0')}] Cant: ${it.qty}${subTxt} — ${it.description}`);
+      lines.push(`   Marca/Modelo: ${it.brandModel || 'No especificada'}${preTxt}`);
+      lines.push(`   Cotejo: ${it.cotejo || 'Pendiente'} | Estado físico: ${it.estadoFisico || 'Sin relevar'}${it.notas ? ` | Notas: ${it.notas}` : ''}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export function generateEsc371Csv(state) {
+  const esc371Items = (state && state.esc371Items) || [];
+  const escCsv = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
+  const rows = [];
+  rows.push(
+    [
+      'Ítem N.°',
+      'Sección (Esc. 371)',
+      'Subsector',
+      'Cantidad',
+      'Descripción Detallada del Bien / Equipo',
+      'Marca / Modelo',
+      'Observación Preexistente (2021)',
+      'Cotejo en Sitio',
+      'Estado Físico',
+      'Notas de Inspección / N.° Foto'
+    ]
+      .map(escCsv)
+      .join(',')
+  );
+
+  for (const it of esc371Items) {
+    rows.push(
+      [
+        it.num,
+        it.section,
+        it.subsector || '-',
+        it.qty || '',
+        it.description || '',
+        it.brandModel || 'No especificada',
+        it.preObservation || 'Sin observación',
+        it.cotejo || 'Pendiente',
+        it.estadoFisico || 'Sin relevar',
+        it.notas || ''
+      ]
+        .map(escCsv)
+        .join(',')
+    );
+  }
+  return rows.join('\n');
+}
+
+export function generateEsc371PrintableHtml(state) {
+  const { relevamiento, esc371Items = [] } = state;
+  const stats = computeEsc371Stats(esc371Items);
+  const m = (relevamiento && relevamiento.meta) || {};
+
+  const secRows = stats.bySection
+    .map(
+      (sb) => `<tr>
+        <td>${escapeHtml(sb.title)}</td>
+        <td class="num">${sb.total}</td>
+        <td class="num">${sb.relevados}</td>
+        <td class="num">${sb.presentes}</td>
+        <td class="num">${sb.noEncontrados}</td>
+        <td class="num">${sb.preexistentes}</td>
+      </tr>`
+    )
+    .join('');
+
+  const sectionsHtml = ESC371_SECTIONS.map((sec) => {
+    const items = esc371Items.filter((x) => x.sectionId === sec.id);
+    const rows = items
+      .map((it) => {
+        const preCls = it.preObservation && it.preObservation !== 'Sin observación' ? ' style="background:#fff3e0"' : '';
+        return `<tr>
+          <td class="num">${String(it.num).padStart(3, '0')}</td>
+          <td>${escapeHtml(it.qty)}</td>
+          <td>${it.subsector ? `<strong>[${escapeHtml(it.subsector)}]</strong> ` : ''}${escapeHtml(it.description)}</td>
+          <td>${escapeHtml(it.brandModel || 'No especificada')}</td>
+          <td${preCls}>${escapeHtml(it.preObservation || 'Sin observación')}</td>
+          <td><strong>${escapeHtml(it.cotejo || 'Pendiente')}</strong></td>
+          <td>${escapeHtml(it.estadoFisico || 'Sin relevar')}</td>
+          <td>${escapeHtml(it.notas || '—')}</td>
+        </tr>`;
+      })
+      .join('');
+
+    return `<h3>${escapeHtml(sec.title)} (${items.length} ítems)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Cant.</th>
+          <th>Descripción del Bien / Equipo</th>
+          <th>Marca / Modelo</th>
+          <th>Obs. 2021</th>
+          <th>Cotejo</th>
+          <th>Estado</th>
+          <th>Notas / N.° Foto</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Inventario Esc. 371/2021 — ${escapeHtml(relevamiento.id || '')}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #0b0c0c; margin: 0; padding: 18px; font-size: 11px; line-height: 1.3; }
+    .print-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f3f2f1; border: 1px solid #b1b4b6; padding: 8px 12px; margin-bottom: 12px; }
+    .print-btn { background: #162e51; color: #fff; border: 0; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    h1 { font-size: 17px; border-top: 6px solid #162e51; border-bottom: 2px solid #0b0c0c; padding: 8px 0; margin: 0 0 8px; color: #162e51; }
+    h2 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #0b0c0c; padding-bottom: 3px; color: #162e51; }
+    h3 { font-size: 12px; margin: 14px 0 4px; color: #0b0c0c; page-break-after: avoid; }
+    .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 14px; background: #f3f2f1; padding: 8px 10px; border-left: 4px solid #162e51; margin-bottom: 10px; }
+    .kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .kpi { border: 1px solid #b1b4b6; border-left: 4px solid #1a569e; padding: 6px 10px; min-width: 110px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10px; }
+    th, td { border: 1px solid #b1b4b6; padding: 4px 5px; text-align: left; vertical-align: top; }
+    th { background: #162e51; color: #fff; }
+    .num { text-align: right; white-space: nowrap; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      body { padding: 0; }
+      .print-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <span><strong>Inventario Completo Escritura N.° 371/2021</strong> — ${stats.total} ítems (${stats.relevados} relevados · ${stats.avancePct}%).</span>
+    <button type="button" class="print-btn" onclick="window.print()">Imprimir / Guardar como PDF</button>
+  </div>
+  <h1>COTEJO DE INVENTARIO COMPLETO — ESCRITURA N.° 371/2021 (EDMUNDO DAVID)</h1>
+  <div class="meta">
+    <div><strong>Expediente:</strong> ${escapeHtml(m.expediente)}</div>
+    <div><strong>Domicilio:</strong> ${escapeHtml(m.domicilio)}</div>
+    <div><strong>Fecha / Horario:</strong> ${escapeHtml(m.fecha)} | ${escapeHtml(m.horaInicio)}</div>
+    <div><strong>Consultor Técnico:</strong> ${escapeHtml(m.consultor)}</div>
+    <div><strong>Perito Oficial:</strong> ${escapeHtml(m.peritoOficial || 'No consignado')}</div>
+    <div><strong>ID Relevamiento:</strong> ${escapeHtml(relevamiento.id)}</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><strong>Relevados</strong><br>${stats.relevados} / ${stats.total} (${stats.avancePct}%)</div>
+    <div class="kpi"><strong>Presentes</strong><br>${stats.presentes}</div>
+    <div class="kpi"><strong>No encontrados</strong><br>${stats.noEncontrados}</div>
+    <div class="kpi"><strong>Difiere marca/mod.</strong><br>${stats.difiere}</div>
+    <div class="kpi"><strong>Malo / Inservible</strong><br>${stats.maloInservible}</div>
+    <div class="kpi"><strong>Desarmados</strong><br>${stats.desarmado}</div>
+    <div class="kpi"><strong>Preexistentes 2021</strong><br>${stats.preexistentes}</div>
+  </div>
+  <h2>Resumen por Sección</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Sección (Esc. 371)</th>
+        <th class="num">Ítems</th>
+        <th class="num">Relevados</th>
+        <th class="num">Presentes</th>
+        <th class="num">No enc.</th>
+        <th class="num">Preexist. 2021</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${secRows}
+      <tr style="font-weight:700;background:#f3f2f1">
+        <td>TOTAL GENERAL</td>
+        <td class="num">${stats.total}</td>
+        <td class="num">${stats.relevados}</td>
+        <td class="num">${stats.presentes}</td>
+        <td class="num">${stats.noEncontrados}</td>
+        <td class="num">${stats.preexistentes}</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2>Inventario Detallado por Sección (150 Ítems)</h2>
+  ${sectionsHtml}
+</body>
+</html>`;
 }
 
 export async function generatePhotoAnnexHtml(state) {

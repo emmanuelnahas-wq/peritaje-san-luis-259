@@ -6,6 +6,7 @@ import {
   DEFAULT_CLOSING,
   buildDefaultClausesMap
 } from '../data/catalog.js';
+import { ESC371_CATALOG, ESC371_SECTIONS } from '../data/esc371Catalog.js';
 
 export const db = new Dexie('PeritajeSanLuis259DB');
 
@@ -14,6 +15,14 @@ db.version(1).stores({
   equipos: 'id, relevamientoId, sector, isAdditional, dirty',
   fotos: 'id, relevamientoId, equipoId, syncStatus, capturedAt',
   config: 'key'
+});
+
+db.version(2).stores({
+  relevamientos: 'id',
+  equipos: 'id, relevamientoId, sector, isAdditional, dirty',
+  fotos: 'id, relevamientoId, equipoId, syncStatus, capturedAt',
+  config: 'key',
+  esc371Items: 'id, relevamientoId, sectionId, cotejo, estadoFisico, dirty'
 });
 
 function generateRelId() {
@@ -25,6 +34,14 @@ function generateRelId() {
   return `REL-${y}${m}${day}-${rand}`;
 }
 
+function buildDefaultCollapsedEsc371() {
+  const map = {};
+  for (const s of ESC371_SECTIONS) {
+    map[s.id] = s.num !== 1;
+  }
+  return map;
+}
+
 function buildDefaultRelevamiento(id = generateRelId()) {
   const now = new Date().toISOString();
   return {
@@ -33,7 +50,9 @@ function buildDefaultRelevamiento(id = generateRelId()) {
     updatedAt: now,
     activeSheet: 1,
     collapsedSectors: { A: false, B: true, C: true, D: false, E: true, F: true, ADICIONAL: false },
+    collapsedEsc371Sections: buildDefaultCollapsedEsc371(),
     filters: { 2: 'all', 3: 'all' },
+    esc371Filter: 'all',
     meta: { ...DEFAULT_META },
     env: { ...DEFAULT_ENV, indicios: [] },
     clauses: buildDefaultClausesMap(),
@@ -74,6 +93,28 @@ function buildBaseEquipos(relevamientoId) {
   }));
 }
 
+function buildBaseEsc371Items(relevamientoId) {
+  const now = new Date().toISOString();
+  return ESC371_CATALOG.map((item) => ({
+    id: item.id,
+    relevamientoId,
+    num: item.num,
+    sectionId: item.sectionId,
+    section: item.section,
+    subsector: item.subsector || '',
+    qty: item.qty || '',
+    description: item.description || '',
+    brandModel: item.brandModel || '',
+    preObservation: item.preObservation || '',
+    cotejo: 'Pendiente',
+    estadoFisico: 'Sin relevar',
+    notas: '',
+    isOpen: false,
+    dirty: false,
+    updatedAt: now
+  }));
+}
+
 export async function initDatabase() {
   const existing = await db.relevamientos.toArray();
   let rel;
@@ -86,6 +127,12 @@ export async function initDatabase() {
       rel.collapsedSectors = { A: false, B: true, C: true, D: false, E: true, F: true, ADICIONAL: false };
     } else if (typeof rel.collapsedSectors.ADICIONAL === 'undefined') {
       rel.collapsedSectors.ADICIONAL = false;
+    }
+    if (!rel.collapsedEsc371Sections) {
+      rel.collapsedEsc371Sections = buildDefaultCollapsedEsc371();
+    }
+    if (!rel.esc371Filter) {
+      rel.esc371Filter = 'all';
     }
     await db.relevamientos.put(rel);
   }
@@ -101,6 +148,19 @@ export async function initDatabase() {
     const missing = buildBaseEquipos(rel.id).filter((e) => !existingIds.has(e.id));
     if (missing.length > 0) {
       await db.equipos.bulkPut(missing);
+    }
+  }
+
+  const escCount = await db.esc371Items.where('relevamientoId').equals(rel.id).count();
+  if (escCount === 0) {
+    await db.esc371Items.bulkPut(buildBaseEsc371Items(rel.id));
+  } else {
+    const existingEscIds = new Set(
+      (await db.esc371Items.where('relevamientoId').equals(rel.id).toArray()).map((e) => e.id)
+    );
+    const missingEsc = buildBaseEsc371Items(rel.id).filter((e) => !existingEscIds.has(e.id));
+    if (missingEsc.length > 0) {
+      await db.esc371Items.bulkPut(missingEsc);
     }
   }
 
@@ -145,7 +205,10 @@ export async function loadFullState() {
   };
   if (typeof config.autoSync === 'undefined') config.autoSync = true;
 
-  return { relevamiento, equipos, fotosByEquipo, config };
+  const esc371Items = await db.esc371Items.where('relevamientoId').equals(relevamiento.id).toArray();
+  esc371Items.sort((a, b) => (a.num || 0) - (b.num || 0));
+
+  return { relevamiento, equipos, esc371Items, fotosByEquipo, config };
 }
 
 export async function saveRelevamiento(partial, markDirty = true) {
@@ -307,9 +370,30 @@ export async function markPhotosSynced(results) {
   });
 }
 
+export async function saveEsc371Item(itemObj, markDirty = true) {
+  const updated = {
+    ...itemObj,
+    updatedAt: new Date().toISOString()
+  };
+  if (markDirty) {
+    updated.dirty = true;
+  }
+  await db.esc371Items.put(updated);
+  if (markDirty) {
+    const rels = await db.relevamientos.toArray();
+    if (rels[0]) {
+      rels[0].dirty = true;
+      rels[0].syncStatus = 'pending';
+      rels[0].updatedAt = updated.updatedAt;
+      await db.relevamientos.put(rels[0]);
+    }
+  }
+  return updated;
+}
+
 export async function markRelevamientoSynced(metaUpdates = {}) {
   const now = new Date().toISOString();
-  await db.transaction('rw', db.relevamientos, db.equipos, async () => {
+  await db.transaction('rw', db.relevamientos, db.equipos, db.esc371Items, async () => {
     const rels = await db.relevamientos.toArray();
     if (rels[0]) {
       const updated = {
@@ -327,6 +411,13 @@ export async function markRelevamientoSynced(metaUpdates = {}) {
       if (eq.dirty) {
         eq.dirty = false;
         await db.equipos.put(eq);
+      }
+    }
+    const allEsc = await db.esc371Items.toArray();
+    for (const it of allEsc) {
+      if (it.dirty) {
+        it.dirty = false;
+        await db.esc371Items.put(it);
       }
     }
   });
@@ -376,13 +467,15 @@ export async function saveConfig(cfg) {
 }
 
 export async function resetRelevamientoData() {
-  await db.transaction('rw', db.relevamientos, db.equipos, db.fotos, async () => {
+  await db.transaction('rw', db.relevamientos, db.equipos, db.esc371Items, db.fotos, async () => {
     await db.relevamientos.clear();
     await db.equipos.clear();
+    await db.esc371Items.clear();
     await db.fotos.clear();
     const freshRel = buildDefaultRelevamiento();
     await db.relevamientos.put(freshRel);
     await db.equipos.bulkPut(buildBaseEquipos(freshRel.id));
+    await db.esc371Items.bulkPut(buildBaseEsc371Items(freshRel.id));
   });
   return loadFullState();
 }

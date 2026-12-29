@@ -11,10 +11,17 @@ import {
   DEFAULT_CLAUSES
 } from './data/catalog.js';
 import {
+  ESC371_SECTIONS,
+  ESC371_COTEJO_OPTIONS,
+  ESC371_ESTADO_OPTIONS,
+  ESC371_QUICK_CHIPS
+} from './data/esc371Catalog.js';
+import {
   initDatabase,
   loadFullState,
   saveRelevamiento,
   saveEquipo,
+  saveEsc371Item,
   addCustomEquipo,
   deleteCustomEquipo,
   addPhotoRecord,
@@ -34,6 +41,11 @@ import {
   generatePrintableHtmlReport,
   generatePhotoAnnexHtml,
   generateJsonBackup,
+  isEsc371Relevado,
+  computeEsc371Stats,
+  generateEsc371ReportText,
+  generateEsc371Csv,
+  generateEsc371PrintableHtml,
   downloadBlobFile
 } from './utils/reportGenerator.js';
 import { syncAllToGoogle, testGasConnection } from './services/syncService.js';
@@ -178,6 +190,15 @@ function toggleVoiceDictation(btn, targetInputId, kind) {
       if (kind === 'env') {
         appState.relevamiento.env.observaciones = textarea.value;
         scheduleRelevamientoSave(true);
+      } else if (kind === 'esc371') {
+        const itemId = textarea.dataset.esc371Notas;
+        const it = getEsc371ItemById(itemId);
+        if (it) {
+          it.notas = textarea.value;
+          refreshEsc371CardHeaderOnly(itemId);
+          updateEsc371Counters();
+          await persistEsc371ItemNow(it);
+        }
       } else {
         const eqId = textarea.dataset.eqObs;
         const eq = getEquipoById(eqId);
@@ -286,7 +307,9 @@ function scheduleRelevamientoSave(markDirty = true) {
         {
           activeSheet: appState.relevamiento.activeSheet,
           collapsedSectors: appState.relevamiento.collapsedSectors,
+          collapsedEsc371Sections: appState.relevamiento.collapsedEsc371Sections,
           filters: appState.relevamiento.filters,
+          esc371Filter: appState.relevamiento.esc371Filter,
           meta: appState.relevamiento.meta,
           env: appState.relevamiento.env,
           clauses: appState.relevamiento.clauses,
@@ -349,15 +372,34 @@ function updateHeaderMetrics() {
   if (f3All) f3All.textContent = `Mostrar todos (${s3Count} ítems)`;
 }
 
+function getEsc371ItemById(itemId) {
+  return (appState.esc371Items || []).find((x) => x.id === itemId);
+}
+
+async function persistEsc371ItemNow(it) {
+  setSaveStatus('GUARDANDO…', 'saving');
+  try {
+    const saved = await saveEsc371Item(it, true);
+    const idx = (appState.esc371Items || []).findIndex((x) => x.id === saved.id);
+    if (idx >= 0) appState.esc371Items[idx] = saved;
+    markSavedNow();
+    await updatePendingIndicator();
+    scheduleAutoSync(20000);
+  } catch (_err) {
+    setSaveStatus('ERROR AL GUARDAR', 'error');
+  }
+}
+
 function goToSheet(num, skipSave = false) {
   appState.relevamiento.activeSheet = num;
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 6; i++) {
     const tab = document.getElementById(`tab-${i}`);
     const panel = document.getElementById(`sheet-${i}`);
     if (tab) tab.classList.toggle('is-active', i === num);
     if (panel) panel.classList.toggle('is-visible', i === num);
   }
-  if (num === 5) renderSummarySheet();
+  if (num === 5) updateEsc371Counters();
+  if (num === 6) renderSummarySheet();
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (!skipSave) scheduleRelevamientoSave(false);
 }
@@ -807,7 +849,229 @@ function renderSheet4() {
   if (not) not.value = c.notasCierre || '';
 }
 
-// ==================== HOJA 5 ====================
+// ==================== HOJA 5: INVENTARIO COMPLETO ESCRITURA 371 ====================
+let esc371SearchQuery = '';
+
+function getEsc371BadgeHtml(it) {
+  if (!isEsc371Relevado(it)) {
+    return `<span class="tag tag--neutral">Pendiente</span>`;
+  }
+  if (it.cotejo === 'No encontrado') {
+    return `<span class="tag tag--warning">No encontrado</span>`;
+  }
+  if (it.cotejo === 'Difiere marca/modelo') {
+    return `<span class="tag tag--additional">Difiere</span>`;
+  }
+  if (it.estadoFisico === 'Malo / Inservible' || it.estadoFisico === 'Desarmado') {
+    return `<span class="tag tag--error">${escapeHtml(it.estadoFisico)}</span>`;
+  }
+  if (it.estadoFisico && it.estadoFisico !== 'Sin relevar') {
+    return `<span class="tag tag--positive">${escapeHtml(it.estadoFisico)}</span>`;
+  }
+  return `<span class="tag tag--positive">${escapeHtml(it.cotejo)}</span>`;
+}
+
+function getEsc371AccentClass(it) {
+  if (!isEsc371Relevado(it)) return '';
+  if (it.cotejo === 'No encontrado') return 'is-absent';
+  if (it.cotejo === 'Difiere marca/modelo') return 'is-diff';
+  if (it.estadoFisico === 'Malo / Inservible' || it.estadoFisico === 'Desarmado') return 'is-critical';
+  return 'is-present';
+}
+
+function buildEsc371SummaryLine(it) {
+  const parts = [`Cant: ${it.qty}`];
+  if (it.brandModel && it.brandModel !== 'No especificada') parts.push(it.brandModel);
+  if (it.cotejo && it.cotejo !== 'Pendiente') parts.push(it.cotejo);
+  if (it.estadoFisico && it.estadoFisico !== 'Sin relevar') parts.push(it.estadoFisico);
+  return parts.join(' · ');
+}
+
+function renderEsc371CardInnerHtml(it) {
+  const hasPre = Boolean(it.preObservation && it.preObservation !== 'Sin observación');
+  const preBadge = hasPre ? `<span class="tag tag--warning">2021</span>` : '';
+  const cotejoClsMap = {
+    Presente: 'is-selected-positive',
+    'No encontrado': 'is-selected-warning',
+    'Difiere marca/modelo': 'is-selected',
+    Pendiente: 'is-selected'
+  };
+  const estadoClsMap = {
+    Bueno: 'is-selected-positive',
+    Regular: 'is-selected-warning',
+    'Malo / Inservible': 'is-selected-error',
+    Desarmado: 'is-selected-error',
+    'Sin relevar': 'is-selected'
+  };
+
+  return `<button type="button" class="eq-header" data-toggle-esc371-card="${escapeHtml(it.id)}" aria-expanded="${it.isOpen ? 'true' : 'false'}">
+      <div class="eq-header-main">
+        <span class="eq-title"><span class="eq-num">#${String(it.num).padStart(3, '0')}</span>${escapeHtml(it.description)}</span>
+        ${it.subsector ? `<span class="eq-antecedent">Subsector: ${escapeHtml(it.subsector)}</span>` : ''}
+        <span class="eq-summary-line" id="esc-sumline-${escapeHtml(it.id)}">${escapeHtml(buildEsc371SummaryLine(it))}</span>
+      </div>
+      <div class="eq-header-badges" id="esc-badges-${escapeHtml(it.id)}">${preBadge}${getEsc371BadgeHtml(it)}</div>
+    </button>
+    <div class="esc371-body">
+      ${hasPre ? `<div class="esc371-preobs-box">Observación preexistente (2021): ${escapeHtml(it.preObservation)}</div>` : ''}
+
+      <div class="preset-bar" aria-label="Atajos rápidos de cotejo">
+        <span class="preset-label">Atajos rápidos</span>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-esc371-preset="${escapeHtml(it.id)}" data-preset="present-bad">Presente · Malo</button>
+          <button type="button" class="preset-btn" data-esc371-preset="${escapeHtml(it.id)}" data-preset="present-reg">Presente · Regular</button>
+          <button type="button" class="preset-btn" data-esc371-preset="${escapeHtml(it.id)}" data-preset="disassembled">Desarmado</button>
+          <button type="button" class="preset-btn preset-btn--danger" data-esc371-preset="${escapeHtml(it.id)}" data-preset="absent">No encontrado</button>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom: var(--space-sm);">
+        <div class="field-group">
+          <label class="field-label" for="esc-qty-${escapeHtml(it.id)}" style="font-size:0.875rem;">Cantidad</label>
+          <input class="input-control" type="text" id="esc-qty-${escapeHtml(it.id)}" data-esc371-qty="${escapeHtml(it.id)}" value="${escapeHtml(it.qty || '')}">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="esc-brand-${escapeHtml(it.id)}" style="font-size:0.875rem;">Marca / Modelo</label>
+          <input class="input-control" type="text" id="esc-brand-${escapeHtml(it.id)}" data-esc371-brand="${escapeHtml(it.id)}" value="${escapeHtml(it.brandModel || '')}">
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">Cotejo en Sitio</p>
+        <div class="seg-group">
+          ${ESC371_COTEJO_OPTIONS.map((opt) => {
+            const sel = (it.cotejo || 'Pendiente') === opt;
+            return `<button type="button" class="seg-btn ${sel ? (cotejoClsMap[opt] || 'is-selected') : ''}" data-esc371-set="${escapeHtml(it.id)}" data-field="cotejo" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <p class="eq-section-title">Estado Físico</p>
+        <div class="seg-group">
+          ${ESC371_ESTADO_OPTIONS.map((opt) => {
+            const sel = (it.estadoFisico || 'Sin relevar') === opt;
+            return `<button type="button" class="seg-btn ${sel ? (estadoClsMap[opt] || 'is-selected') : ''}" data-esc371-set="${escapeHtml(it.id)}" data-field="estadoFisico" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="eq-section">
+        <div class="obs-header-row">
+          <label class="field-label" for="esc-notas-${escapeHtml(it.id)}">Notas de Inspección / N.° Foto</label>
+          <button type="button" class="voice-btn" data-voice-target="esc-notas-${escapeHtml(it.id)}" data-voice-kind="esc371" title="Dictar por voz">🎙️ Dictar</button>
+        </div>
+        <div class="chip-row">
+          ${ESC371_QUICK_CHIPS.map(
+            (chip) => `<button type="button" class="quick-chip" data-esc371-chip="${escapeHtml(it.id)}" data-chip="${escapeHtml(chip)}">+ ${escapeHtml(chip)}</button>`
+          ).join('')}
+        </div>
+        <textarea class="textarea-control" style="min-height:74px;" id="esc-notas-${escapeHtml(it.id)}" data-esc371-notas="${escapeHtml(it.id)}" placeholder="Observaciones puntuales o ref. fotográfica…">${escapeHtml(it.notas || '')}</textarea>
+      </div>
+    </div>`;
+}
+
+function updateEsc371Counters() {
+  const stats = computeEsc371Stats(appState.esc371Items || []);
+  const elRel = document.getElementById('esc371-hdr-relevados');
+  const elPre = document.getElementById('esc371-hdr-presentes');
+  const elAva = document.getElementById('esc371-hdr-avance');
+  if (elRel) elRel.textContent = `${stats.relevados} / ${stats.total}`;
+  if (elPre) elPre.textContent = String(stats.presentes);
+  if (elAva) elAva.textContent = `${stats.avancePct}%`;
+
+  for (const sb of stats.bySection) {
+    const badge = document.getElementById(`esc-sec-badge-${sb.id}`);
+    if (badge) {
+      badge.textContent = `${sb.relevados} / ${sb.total} relevados`;
+      badge.className = `tag ${sb.total > 0 && sb.relevados === sb.total ? 'tag--positive' : ''}`;
+    }
+  }
+}
+
+function refreshEsc371CardHeaderOnly(itemId) {
+  const it = getEsc371ItemById(itemId);
+  if (!it) return;
+  const card = document.getElementById(`esc-card-${itemId}`);
+  if (card) {
+    card.className = `esc371-card ${getEsc371AccentClass(it)}${it.isOpen ? ' is-open' : ''}`;
+  }
+  const sum = document.getElementById(`esc-sumline-${itemId}`);
+  if (sum) sum.textContent = buildEsc371SummaryLine(it);
+  const badges = document.getElementById(`esc-badges-${itemId}`);
+  if (badges) {
+    const hasPre = Boolean(it.preObservation && it.preObservation !== 'Sin observación');
+    badges.innerHTML = `${hasPre ? '<span class="tag tag--warning">2021</span>' : ''}${getEsc371BadgeHtml(it)}`;
+  }
+}
+
+function refreshSingleEsc371Card(itemId) {
+  const it = getEsc371ItemById(itemId);
+  const card = document.getElementById(`esc-card-${itemId}`);
+  if (!it || !card) return;
+  card.className = `esc371-card ${getEsc371AccentClass(it)}${it.isOpen ? ' is-open' : ''}`;
+  card.innerHTML = renderEsc371CardInnerHtml(it);
+  updateEsc371Counters();
+}
+
+function renderEsc371Sheet() {
+  const container = document.getElementById('esc371-sections-container');
+  if (!container) return;
+
+  const filterVal = appState.relevamiento.esc371Filter || 'all';
+  const filterSelect = document.getElementById('filter-esc371');
+  if (filterSelect) filterSelect.value = filterVal;
+
+  const q = esc371SearchQuery.trim().toLowerCase();
+  const collapsedMap = appState.relevamiento.collapsedEsc371Sections || {};
+  const allItems = appState.esc371Items || [];
+
+  const matchesItem = (it) => {
+    const rev = isEsc371Relevado(it);
+    if (filterVal === 'pending' && rev) return false;
+    if (filterVal === 'done' && !rev) return false;
+    if (filterVal === 'preexistente' && (!it.preObservation || it.preObservation === 'Sin observación')) return false;
+    if (filterVal === 'presente' && it.cotejo !== 'Presente') return false;
+    if (filterVal === 'noencontrado' && it.cotejo !== 'No encontrado') return false;
+    if (filterVal === 'difiere' && it.cotejo !== 'Difiere marca/modelo') return false;
+    if (q) {
+      const hay = `${it.num} ${it.description} ${it.brandModel} ${it.subsector} ${it.section} ${it.notas}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  };
+
+  container.innerHTML = ESC371_SECTIONS.map((sec) => {
+    const secItems = allItems.filter((x) => x.sectionId === sec.id);
+    const filtered = secItems.filter(matchesItem);
+    if ((q || filterVal !== 'all') && filtered.length === 0) return '';
+
+    const doneCount = secItems.filter(isEsc371Relevado).length;
+    const isCollapsed = (q || filterVal !== 'all') ? false : Boolean(collapsedMap[sec.id]);
+
+    return `<div class="sector-block ${isCollapsed ? 'is-collapsed' : ''}" id="esc-sec-block-${sec.id}">
+      <button type="button" class="sector-header" data-toggle-esc371-sec="${sec.id}" aria-expanded="${isCollapsed ? 'false' : 'true'}">
+        <div class="sector-title-wrap">
+          <span class="sector-title">${escapeHtml(sec.title)}</span>
+          <span class="sector-sub">Ítems ${sec.startNum} al ${sec.endNum} · ${sec.count} ítems</span>
+        </div>
+        <div class="sector-right">
+          <span class="tag ${secItems.length > 0 && doneCount === secItems.length ? 'tag--positive' : ''}" id="esc-sec-badge-${sec.id}">${doneCount} / ${secItems.length} relevados</span>
+          <span class="sector-chevron" aria-hidden="true">▼</span>
+        </div>
+      </button>
+      <div class="sector-body">
+        ${filtered
+          .map((it) => `<div class="esc371-card ${getEsc371AccentClass(it)}${it.isOpen ? ' is-open' : ''}" id="esc-card-${escapeHtml(it.id)}">${renderEsc371CardInnerHtml(it)}</div>`)
+          .join('')}
+      </div>
+    </div>`;
+  }).join('') || `<p class="field-hint" style="padding: var(--space-md);">No hay ítems que coincidan con la búsqueda o filtro seleccionado.</p>`;
+
+  updateEsc371Counters();
+}
+
+// ==================== HOJA 6 (RESUMEN, REPORTES Y SYNC) ====================
 function hydrateSyncConfig({ autoToggle = true } = {}) {
   const cfg = appState.config || {};
   const urlEl = document.getElementById('cfg-gas-url');
@@ -911,6 +1175,21 @@ function renderSummarySheet() {
   const preview = document.getElementById('report-preview-box');
   if (preview) {
     preview.textContent = generateFullReportText(appState);
+  }
+
+  // Resumen e informe de Inventario Completo Escritura N.° 371/2021 (Hoja 5)
+  const escStats = computeEsc371Stats(appState.esc371Items || []);
+  const escKpisEl = document.getElementById('esc371-summary-kpis');
+  if (escKpisEl) {
+    escKpisEl.innerHTML =
+      `<div class="kpi-tile"><span class="kpi-label">Relevados</span><span class="kpi-num">${escStats.relevados} / ${escStats.total}</span><span class="kpi-desc">Avance: ${escStats.avancePct}% · Pend.: ${escStats.pendientes}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">Presentes</span><span class="kpi-num">${escStats.presentes}</span><span class="kpi-desc">Difiere marca/mod.: ${escStats.difiere}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">No encontrados</span><span class="kpi-num">${escStats.noEncontrados}</span><span class="kpi-desc">Preexist. 2021: ${escStats.preexistentes}</span></div>` +
+      `<div class="kpi-tile"><span class="kpi-label">Malo / Desarmado</span><span class="kpi-num">${escStats.maloInservible + escStats.desarmado}</span><span class="kpi-desc">Regular: ${escStats.regular} · Bueno: ${escStats.bueno}</span></div>`;
+  }
+  const escPreview = document.getElementById('esc371-preview-box');
+  if (escPreview) {
+    escPreview.textContent = generateEsc371ReportText(appState);
   }
 
   hydrateSyncConfig();
@@ -1124,7 +1403,9 @@ async function runAutoSyncIfReady() {
         {
           activeSheet: appState.relevamiento.activeSheet,
           collapsedSectors: appState.relevamiento.collapsedSectors,
+          collapsedEsc371Sections: appState.relevamiento.collapsedEsc371Sections,
           filters: appState.relevamiento.filters,
+          esc371Filter: appState.relevamiento.esc371Filter,
           meta: appState.relevamiento.meta,
           env: appState.relevamiento.env,
           clauses: appState.relevamiento.clauses,
@@ -1143,7 +1424,7 @@ async function runAutoSyncIfReady() {
 
     appState = await loadFullState();
     updatePhotoSyncBadgesInPlace();
-    if (appState.relevamiento.activeSheet === 5) {
+    if (appState.relevamiento.activeSheet === 6) {
       renderSyncLinks();
     }
     const now = new Date();
@@ -1192,7 +1473,9 @@ async function handleSyncClick() {
         {
           activeSheet: appState.relevamiento.activeSheet,
           collapsedSectors: appState.relevamiento.collapsedSectors,
+          collapsedEsc371Sections: appState.relevamiento.collapsedEsc371Sections,
           filters: appState.relevamiento.filters,
+          esc371Filter: appState.relevamiento.esc371Filter,
           meta: appState.relevamiento.meta,
           env: appState.relevamiento.env,
           clauses: appState.relevamiento.clauses,
@@ -1362,6 +1645,92 @@ function bindEvents() {
       openAddEquipmentModal(Number(target.dataset.openAddModal));
       return;
     }
+    if (target.dataset.toggleEsc371All) {
+      const collapse = target.dataset.toggleEsc371All === 'true';
+      if (!appState.relevamiento.collapsedEsc371Sections) appState.relevamiento.collapsedEsc371Sections = {};
+      for (const sec of ESC371_SECTIONS) {
+        appState.relevamiento.collapsedEsc371Sections[sec.id] = collapse;
+        const block = document.getElementById(`esc-sec-block-${sec.id}`);
+        if (block) {
+          block.classList.toggle('is-collapsed', collapse);
+          const btn = block.querySelector('.sector-header');
+          if (btn) btn.setAttribute('aria-expanded', collapse ? 'false' : 'true');
+        }
+      }
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (target.dataset.toggleEsc371Sec) {
+      const sid = target.dataset.toggleEsc371Sec;
+      if (!appState.relevamiento.collapsedEsc371Sections) appState.relevamiento.collapsedEsc371Sections = {};
+      const collapsed = !appState.relevamiento.collapsedEsc371Sections[sid];
+      appState.relevamiento.collapsedEsc371Sections[sid] = collapsed;
+      const block = document.getElementById(`esc-sec-block-${sid}`);
+      if (block) {
+        block.classList.toggle('is-collapsed', collapsed);
+        target.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
+      scheduleRelevamientoSave(false);
+      return;
+    }
+    if (target.dataset.toggleEsc371Card) {
+      const it = getEsc371ItemById(target.dataset.toggleEsc371Card);
+      if (!it) return;
+      it.isOpen = !it.isOpen;
+      const card = document.getElementById(`esc-card-${it.id}`);
+      if (card) {
+        card.classList.toggle('is-open', it.isOpen);
+        target.setAttribute('aria-expanded', it.isOpen ? 'true' : 'false');
+      }
+      await saveEsc371Item(it, false);
+      return;
+    }
+    if (target.dataset.esc371Set) {
+      const it = getEsc371ItemById(target.dataset.esc371Set);
+      if (!it) return;
+      it[target.dataset.field] = target.dataset.val;
+      refreshSingleEsc371Card(it.id);
+      await persistEsc371ItemNow(it);
+      return;
+    }
+    if (target.dataset.esc371Preset) {
+      const it = getEsc371ItemById(target.dataset.esc371Preset);
+      if (!it) return;
+      const preset = target.dataset.preset;
+      if (preset === 'present-bad') {
+        it.cotejo = 'Presente';
+        it.estadoFisico = 'Malo / Inservible';
+      } else if (preset === 'present-reg') {
+        it.cotejo = 'Presente';
+        it.estadoFisico = 'Regular';
+      } else if (preset === 'disassembled') {
+        it.cotejo = 'Presente';
+        it.estadoFisico = 'Desarmado';
+      } else if (preset === 'absent') {
+        it.cotejo = 'No encontrado';
+        it.estadoFisico = 'Sin relevar';
+        const cur = (it.notas || '').trim();
+        if (!cur.includes('No hallado')) {
+          it.notas = cur ? `${cur} | No hallado en sector.` : 'No hallado en sector.';
+        }
+      }
+      refreshSingleEsc371Card(it.id);
+      await persistEsc371ItemNow(it);
+      return;
+    }
+    if (target.dataset.esc371Chip) {
+      const it = getEsc371ItemById(target.dataset.esc371Chip);
+      if (!it) return;
+      const snippet = target.dataset.chip;
+      const cur = (it.notas || '').trim();
+      it.notas = cur ? `${cur} | ${snippet}.` : `${snippet}.`;
+      const ta = document.getElementById(`esc-notas-${it.id}`);
+      if (ta) ta.value = it.notas;
+      refreshEsc371CardHeaderOnly(it.id);
+      updateEsc371Counters();
+      await persistEsc371ItemNow(it);
+      return;
+    }
     if (target.dataset.toggleSectors) {
       const ids = target.dataset.toggleSectors.split(',');
       const collapse = target.dataset.collapse === 'true';
@@ -1501,6 +1870,12 @@ function bindEvents() {
       scheduleRelevamientoSave(false);
       return;
     }
+    if (t.id === 'filter-esc371') {
+      appState.relevamiento.esc371Filter = t.value;
+      renderEsc371Sheet();
+      scheduleRelevamientoSave(false);
+      return;
+    }
     if (t.dataset.eqToggle) {
       const eq = getEquipoById(t.dataset.eqToggle);
       if (!eq) return;
@@ -1616,6 +1991,46 @@ function bindEvents() {
         eqId,
         setTimeout(() => persistEquipoNow(eq), 220)
       );
+      return;
+    }
+    if (t.id === 'esc371-search') {
+      esc371SearchQuery = t.value || '';
+      if (obsTimers.has('esc-search')) clearTimeout(obsTimers.get('esc-search'));
+      obsTimers.set(
+        'esc-search',
+        setTimeout(() => renderEsc371Sheet(), 140)
+      );
+      return;
+    }
+    if (t.dataset.esc371Qty) {
+      const itemId = t.dataset.esc371Qty;
+      const it = getEsc371ItemById(itemId);
+      if (!it) return;
+      it.qty = t.value;
+      refreshEsc371CardHeaderOnly(itemId);
+      if (obsTimers.has(`eqty-${itemId}`)) clearTimeout(obsTimers.get(`eqty-${itemId}`));
+      obsTimers.set(`eqty-${itemId}`, setTimeout(() => persistEsc371ItemNow(it), 220));
+      return;
+    }
+    if (t.dataset.esc371Brand) {
+      const itemId = t.dataset.esc371Brand;
+      const it = getEsc371ItemById(itemId);
+      if (!it) return;
+      it.brandModel = t.value;
+      refreshEsc371CardHeaderOnly(itemId);
+      if (obsTimers.has(`ebrand-${itemId}`)) clearTimeout(obsTimers.get(`ebrand-${itemId}`));
+      obsTimers.set(`ebrand-${itemId}`, setTimeout(() => persistEsc371ItemNow(it), 220));
+      return;
+    }
+    if (t.dataset.esc371Notas) {
+      const itemId = t.dataset.esc371Notas;
+      const it = getEsc371ItemById(itemId);
+      if (!it) return;
+      it.notas = t.value;
+      refreshEsc371CardHeaderOnly(itemId);
+      updateEsc371Counters();
+      if (obsTimers.has(`enotas-${itemId}`)) clearTimeout(obsTimers.get(`enotas-${itemId}`));
+      obsTimers.set(`enotas-${itemId}`, setTimeout(() => persistEsc371ItemNow(it), 220));
       return;
     }
     if (t.dataset.eqPhotoref) {
@@ -1807,6 +2222,43 @@ function bindEvents() {
     }
   });
 
+  // Botones de exportación del Inventario Completo Escritura N.° 371/2021 (Hoja 6)
+  document.getElementById('btn-copy-esc371-txt')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(generateEsc371ReportText(appState));
+      showFeedback('esc371-export-feedback', 'Informe completo de Escritura N.° 371/2021 copiado al portapapeles.', 'success');
+    } catch (_err) {
+      showFeedback('esc371-export-feedback', 'No se pudo copiar automáticamente; usá la descarga .TXT.', 'warning');
+    }
+  });
+
+  document.getElementById('btn-export-esc371-txt')?.addEventListener('click', () => {
+    downloadBlobFile(
+      generateEsc371ReportText(appState),
+      `Inventario_Esc371_SanLuis259_${dateTag()}.txt`,
+      'text/plain;charset=utf-8'
+    );
+    showFeedback('esc371-export-feedback', 'Informe Escritura N.° 371/2021 (.TXT) descargado localmente.', 'success');
+  });
+
+  document.getElementById('btn-export-esc371-csv')?.addEventListener('click', () => {
+    downloadBlobFile(
+      `\uFEFF${generateEsc371Csv(appState)}`,
+      `Planilla_Esc371_150_Items_SanLuis259_${dateTag()}.csv`,
+      'text/csv;charset=utf-8'
+    );
+    showFeedback('esc371-export-feedback', 'Planilla Escritura N.° 371/2021 (.CSV para Excel) descargada localmente.', 'success');
+  });
+
+  document.getElementById('btn-export-esc371-html')?.addEventListener('click', () => {
+    downloadBlobFile(
+      generateEsc371PrintableHtml(appState),
+      `Reporte_PDF_Esc371_SanLuis259_${dateTag()}.html`,
+      'text/html;charset=utf-8'
+    );
+    showFeedback('esc371-export-feedback', 'Reporte Escritura N.° 371/2021 (.HTML) descargado. Abrilo y tocá "Imprimir / Guardar como PDF".', 'success');
+  });
+
   document.getElementById('btn-reset-all')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     if (btn.dataset.armed !== 'true') {
@@ -1839,6 +2291,7 @@ function renderAll() {
   renderEquipmentSheet(2);
   renderEquipmentSheet(3);
   renderSheet4();
+  renderEsc371Sheet();
   updateHeaderMetrics();
   goToSheet(appState.relevamiento.activeSheet || 1, true);
 }
@@ -1893,7 +2346,7 @@ async function initApp() {
     const appliedSetup = await applySetupFromUrlHash();
     appState = await loadFullState();
     if (appliedSetup) {
-      appState.relevamiento.activeSheet = 5;
+      appState.relevamiento.activeSheet = 6;
     }
     renderAll();
     markSavedNow();

@@ -469,10 +469,10 @@ button, input, select, textarea {
   margin-top: var(--space-xs);
 }
 
-/* 5-Sheet Navigation Bar */
+/* 6-Sheet Navigation Bar */
 .sheet-nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-xs);
   margin: var(--space-md) 0 var(--space-lg);
   border-bottom: 2px solid var(--on-surface);
@@ -1476,6 +1476,55 @@ button, input, select, textarea {
 }
 .modal-close:hover { background: var(--surface-container); }
 
+/* ==================== HOJA 5: INVENTARIO COMPLETO ESCRITURA 371 ==================== */
+.esc371-search {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+}
+.esc371-card {
+  border: 1px solid var(--outline-variant);
+  border-left: 5px solid var(--outline-variant);
+  background: var(--background);
+}
+.esc371-card.is-present { border-left-color: var(--positive); }
+.esc371-card.is-absent { border-left-color: var(--warning); }
+.esc371-card.is-critical { border-left-color: var(--error); }
+.esc371-card.is-diff { border-left-color: var(--secondary); }
+.esc371-body {
+  display: none;
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-top: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+}
+.esc371-card.is-open .esc371-body { display: block; }
+.esc371-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-sm);
+  font-size: 0.8125rem;
+}
+.esc371-preobs-box {
+  background: var(--warning-container);
+  color: var(--on-warning-container);
+  border-left: 4px solid var(--warning);
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  margin-bottom: var(--space-sm);
+}
+:root[data-style="modern"] .esc371-card {
+  border-radius: var(--rounded);
+  overflow: hidden;
+  border-color: var(--outline-variant);
+}
+:root[data-style="modern"] .esc371-preobs-box {
+  border-radius: var(--rounded);
+}
+
 @media (max-width: 640px) {
   .app-shell { padding: 0 var(--space-sm) var(--space-xl); }
   .progress-strip {
@@ -1496,9 +1545,10 @@ button, input, select, textarea {
     font-size: 1.05rem;
     margin-top: 2px;
   }
-  .sheet-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
-  .sheet-tab { flex-direction: column; align-items: flex-start; padding: var(--space-xs); }
+  .sheet-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+  .sheet-tab { flex-direction: column; align-items: center; text-align: center; padding: 5px 2px; font-size: 0.625rem; gap: 2px; }
   .sheet-tab-sub { display: none; }
+  .step-badge { width: 20px; height: 20px; font-size: 0.7rem; }
   .form-grid { grid-template-columns: 1fr; }
   .bar-row { grid-template-columns: 120px minmax(0, 1fr) 40px; }
   .photo-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }

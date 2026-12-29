@@ -108,6 +108,13 @@
         <span class="step-badge">5</span>
         <span class="sheet-tab-text">
           <span>Hoja 5</span>
+          <span class="sheet-tab-sub">Esc. 371 (150)</span>
+        </span>
+      </button>
+      <button type="button" class="sheet-tab" id="tab-6" data-sheet="6">
+        <span class="step-badge">6</span>
+        <span class="sheet-tab-text">
+          <span>Hoja 6</span>
           <span class="sheet-tab-sub">Resumen y sync</span>
         </span>
       </button>
@@ -340,17 +347,69 @@
 
         <div class="sheet-footer">
           <button type="button" class="btn btn--secondary" data-nav-sheet="3">← Hoja 3</button>
-          <button type="button" class="btn" data-nav-sheet="5">Hoja 5: Resumen →</button>
+          <button type="button" class="btn" data-nav-sheet="5">Hoja 5: Esc. 371 →</button>
         </div>
       </section>
 
-      <!-- ==================== HOJA 5 ==================== -->
+      <!-- ==================== HOJA 5 (INVENTARIO COMPLETO ESCRITURA 371) ==================== -->
       <section class="sheet-panel" id="sheet-5" aria-labelledby="h-sheet-5">
         <div class="sheet-heading-row">
           <span class="sheet-heading-badge">5</span>
           <div>
-            <h2 id="h-sheet-5">Hoja 5: Resumen del Relevamiento, Sincronización y Exportación</h2>
-            <p>Síntesis cuantitativa, sincronización hacia Google Drive y Sheets, cuadro comparativo consolidado y respaldos offline.</p>
+            <h2 id="h-sheet-5">Hoja 5: Inventario Completo — Escritura N.° 371/2021 (150 ítems)</h2>
+            <p>Cotejo exhaustivo en campo agrupado en las 9 secciones de la DDJJ de Edmundo David (Esc. Graciela Nuri, 28/09/2021). Tocá cada ítem para desplegar y completar cotejo, estado físico y notas.</p>
+          </div>
+        </div>
+
+        <div class="progress-strip" style="margin-bottom: var(--space-sm); border-bottom: 0; padding: 6px 0;" aria-label="Avance de inventario Escritura 371">
+          <div class="progress-cell">
+            <span class="progress-cell-label">Relevados</span>
+            <span class="progress-cell-val" id="esc371-hdr-relevados">0 / 150</span>
+          </div>
+          <div class="progress-cell">
+            <span class="progress-cell-label">Presentes</span>
+            <span class="progress-cell-val" id="esc371-hdr-presentes">0</span>
+          </div>
+          <div class="progress-cell">
+            <span class="progress-cell-label">Avance</span>
+            <span class="progress-cell-val" id="esc371-hdr-avance">0%</span>
+          </div>
+        </div>
+
+        <div class="sector-toolbar">
+          <div class="toolbar-row-primary">
+            <input class="input-control esc371-search" type="search" id="esc371-search" placeholder="Buscar ítem, marca o nro…" aria-label="Buscar en inventario Escritura 371">
+            <select class="select-control" id="filter-esc371" aria-label="Filtrar ítems Escritura 371" style="max-width: 170px;">
+              <option value="all">Todos (150)</option>
+              <option value="pending">Pendientes</option>
+              <option value="done">Relevados</option>
+              <option value="preexistente">Obs. 2021</option>
+              <option value="presente">Presentes</option>
+              <option value="noencontrado">No encontrados</option>
+              <option value="difiere">Difiere marca</option>
+            </select>
+          </div>
+          <div class="toolbar-row-secondary">
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-esc371-all="false">Expandir secciones</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-toggle-esc371-all="true">Colapsar secciones</button>
+          </div>
+        </div>
+
+        <div id="esc371-sections-container"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn--secondary" data-nav-sheet="4">← Hoja 4</button>
+          <button type="button" class="btn" data-nav-sheet="6">Hoja 6: Resumen →</button>
+        </div>
+      </section>
+
+      <!-- ==================== HOJA 6 (RESUMEN, REPORTES Y SYNC) ==================== -->
+      <section class="sheet-panel" id="sheet-6" aria-labelledby="h-sheet-6">
+        <div class="sheet-heading-row">
+          <span class="sheet-heading-badge">6</span>
+          <div>
+            <h2 id="h-sheet-6">Hoja 6: Resumen, Reportes y Sincronización</h2>
+            <p>Síntesis cuantitativa, exportación de informes (inventario comparativo y Escritura N.° 371/2021) y sincronización con Google Drive y Sheets.</p>
           </div>
         </div>
 
@@ -394,6 +453,20 @@
 
         <h3 class="sub-heading">Vista previa del Informe Técnico generado</h3>
         <div class="report-preview" id="report-preview-box"></div>
+
+        <h3 class="sub-heading">Inventario Completo — Escritura N.° 371/2021 (Hoja 5 · 150 ítems)</h3>
+        <div class="kpi-grid" id="esc371-summary-kpis" style="margin-bottom: var(--space-sm);"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-copy-esc371-txt">Copiar texto Esc. 371</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-esc371-txt">Descargar Informe Esc. 371 (.TXT)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-esc371-csv">Descargar Planilla Esc. 371 (.CSV / Excel)</button>
+          <button type="button" class="btn btn--secondary" id="btn-export-esc371-html">Descargar PDF / Imprimible Esc. 371 (.HTML)</button>
+        </div>
+        <div id="esc371-export-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+        <details class="collapse-inline" style="margin-top: var(--space-sm);">
+          <summary>Ver vista previa del Informe Escritura N.° 371/2021</summary>
+          <div class="report-preview" id="esc371-preview-box"></div>
+        </details>
 
         <h3 class="sub-heading">Sincronización con Google Drive y Sheets</h3>
         <div class="sync-panel">
@@ -467,7 +540,7 @@
         </div>
 
         <div class="sheet-footer">
-          <button type="button" class="btn btn--secondary" data-nav-sheet="4">← Volver a Hoja 4</button>
+          <button type="button" class="btn btn--secondary" data-nav-sheet="5">← Hoja 5: Esc. 371</button>
           <span></span>
         </div>
       </section>
