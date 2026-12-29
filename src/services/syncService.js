@@ -70,7 +70,7 @@ function buildDrivePhotoFilename(eq, photo) {
   return `SL259_EQ${eqNum}_${code}_${safeLabel}.jpg`;
 }
 
-export async function syncAllToGoogle({ state, config, onProgress = () => {} }) {
+export async function syncAllToGoogle({ state, config, onProgress = () => {}, mode = 'full' }) {
   if (!navigator.onLine) {
     throw new Error('Dispositivo sin conexión (Offline). Los datos permanecen guardados localmente en IndexedDB.');
   }
@@ -102,7 +102,7 @@ export async function syncAllToGoogle({ state, config, onProgress = () => {} }) 
 
   const batchSize = Math.max(1, Math.min(4, Number(config.batchSize) || 2));
   const totalBatches = Math.ceil(pendingPhotos.length / batchSize);
-  const totalSteps = 2 + totalBatches;
+  const totalSteps = (mode === 'auto' ? 1 : 2) + totalBatches;
   let currentStep = 0;
 
   // Paso 1: Sincronizar cabecera del relevamiento y tabla de equipos
@@ -215,6 +215,28 @@ export async function syncAllToGoogle({ state, config, onProgress = () => {} }) 
         }
       }
     }
+  }
+
+  // En modo automático en segundo plano no se re-sube el reporte HTML/JSON para no llenar Drive de copias
+  if (mode === 'auto') {
+    const autoMeta = {
+      driveFolderId: folderId,
+      driveFolderUrl: folderUrl,
+      spreadsheetUrl
+    };
+    await markRelevamientoSynced(autoMeta);
+    onProgress({
+      step: totalSteps,
+      totalSteps,
+      percent: 100,
+      message: 'Auto-sincronización completada.'
+    });
+    return {
+      folderUrl: autoMeta.driveFolderUrl,
+      reportUrl: relevamiento.driveReportUrl || '',
+      spreadsheetUrl: autoMeta.spreadsheetUrl,
+      uploadedPhotosCount
+    };
   }
 
   // Paso 3: Generar y archivar reporte HTML + respaldo JSON en Google Drive y cerrar estado_sync

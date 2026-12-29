@@ -46,6 +46,9 @@ const activePhotoLabelByTarget = new Map();
 let activeRecognition = null;
 let activeVoiceBtn = null;
 let relSaveTimer = null;
+let autoSyncTimer = null;
+let autoSyncInterval = null;
+let lastUserEditAt = Date.now();
 
 function getSelectedPhotoLabel(targetId) {
   if (activePhotoLabelByTarget.has(targetId)) {
@@ -294,6 +297,7 @@ function scheduleRelevamientoSave(markDirty = true) {
       if (updated) appState.relevamiento = updated;
       markSavedNow();
       await updatePendingIndicator();
+      if (markDirty) scheduleAutoSync(20000);
     } catch (_err) {
       setSaveStatus('ERROR AL GUARDAR', 'error');
     }
@@ -308,6 +312,7 @@ async function persistEquipoNow(eq) {
     if (idx >= 0) appState.equipos[idx] = saved;
     markSavedNow();
     await updatePendingIndicator();
+    scheduleAutoSync(20000);
   } catch (_err) {
     setSaveStatus('ERROR AL GUARDAR', 'error');
   }
@@ -471,10 +476,10 @@ function renderPhotoCardHtml(eq, p) {
 
   const syncTag =
     p.syncStatus === 'synced' && p.driveUrl
-      ? `<a class="photo-sync-tag is-synced" href="${escapeHtml(p.driveUrl)}" target="_blank" rel="noopener">En Drive ↗</a>`
+      ? `<a class="photo-sync-tag is-synced" data-photo-sync-id="${escapeHtml(p.id)}" href="${escapeHtml(p.driveUrl)}" target="_blank" rel="noopener">En Drive ↗</a>`
       : p.syncStatus === 'error'
-        ? `<span class="photo-sync-tag is-error" title="${escapeHtml(p.syncError || '')}">Error</span>`
-        : `<span class="photo-sync-tag">Local</span>`;
+        ? `<span class="photo-sync-tag is-error" data-photo-sync-id="${escapeHtml(p.id)}" title="${escapeHtml(p.syncError || '')}">Error</span>`
+        : `<span class="photo-sync-tag" data-photo-sync-id="${escapeHtml(p.id)}">Local</span>`;
 
   const timeStr = p.capturedAt
     ? new Date(p.capturedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
@@ -808,9 +813,11 @@ function hydrateSyncConfig({ autoToggle = true } = {}) {
   const urlEl = document.getElementById('cfg-gas-url');
   const tokEl = document.getElementById('cfg-gas-token');
   const batEl = document.getElementById('cfg-batch-size');
+  const autoEl = document.getElementById('cfg-auto-sync');
   if (urlEl) urlEl.value = cfg.gasUrl || '';
   if (tokEl) tokEl.value = cfg.authToken || '';
   if (batEl) batEl.value = String(cfg.batchSize || 2);
+  if (autoEl) autoEl.checked = cfg.autoSync !== false;
 
   const isConfigured = Boolean(cfg.gasUrl && cfg.authToken);
   const badge = document.getElementById('gas-config-badge');
@@ -946,7 +953,7 @@ async function handlePhotoFilesSelected(targetId, inputEl) {
   try {
     let added = 0;
     for (const file of files) {
-      const compressed = await compressImageFile(file, { maxSide: 1600, quality: 0.8 });
+      const compressed = await compressImageFile(file, { maxSide: 2048, quality: 0.85 });
       const currentList = appState.fotosByEquipo[targetId];
       // Evitar códigos duplicados si hubo eliminaciones previas
       const seq = currentList.reduce((max, p) => {
@@ -983,6 +990,7 @@ async function handlePhotoFilesSelected(targetId, inputEl) {
     updateHeaderMetrics();
     markSavedNow();
     await updatePendingIndicator();
+    scheduleAutoSync(5000);
     if (added > 0) {
       const newStatus = document.getElementById(`photo-status-${targetId}`);
       if (newStatus) {
@@ -1045,9 +1053,111 @@ async function readAndSaveGasConfig() {
   const gasUrl = (document.getElementById('cfg-gas-url')?.value || '').trim();
   const authToken = (document.getElementById('cfg-gas-token')?.value || '').trim();
   const batchSize = Number(document.getElementById('cfg-batch-size')?.value || 2);
-  const saved = await saveConfig({ gasUrl, authToken, batchSize });
+  const autoEl = document.getElementById('cfg-auto-sync');
+  const autoSync = autoEl ? autoEl.checked : (appState.config?.autoSync !== false);
+  const saved = await saveConfig({ gasUrl, authToken, batchSize, autoSync });
   appState.config = saved;
   return saved;
+}
+
+function scheduleAutoSync(delayMs = 20000) {
+  lastUserEditAt = Date.now();
+  if (autoSyncTimer) clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    runAutoSyncIfReady();
+  }, delayMs);
+}
+
+function updatePhotoSyncBadgesInPlace() {
+  if (!appState || !appState.fotosByEquipo) return;
+  for (const list of Object.values(appState.fotosByEquipo)) {
+    for (const p of list) {
+      const el = document.querySelector(`[data-photo-sync-id="${CSS.escape(p.id)}"]`);
+      if (!el) continue;
+      if (p.syncStatus === 'synced' && p.driveUrl) {
+        if (el.tagName !== 'A') {
+          const a = document.createElement('a');
+          a.className = 'photo-sync-tag is-synced';
+          a.dataset.photoSyncId = p.id;
+          a.href = p.driveUrl;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent = 'En Drive ↗';
+          el.replaceWith(a);
+        } else {
+          el.href = p.driveUrl;
+        }
+      } else if (p.syncStatus === 'error') {
+        el.className = 'photo-sync-tag is-error';
+        el.textContent = 'Error';
+        el.title = p.syncError || '';
+      }
+    }
+  }
+}
+
+async function runAutoSyncIfReady() {
+  if (isSyncing) return;
+  if (!navigator.onLine) return;
+  if (!appState || !appState.config) return;
+  if (appState.config.autoSync === false) return;
+  if (!appState.config.gasUrl || !appState.config.authToken) return;
+
+  const pending = await countPendingSync();
+  if (pending.total === 0) return;
+
+  // Si el usuario está escribiendo activamente, posponemos unos segundos para no interrumpir
+  if (Date.now() - lastUserEditAt < 4000) {
+    scheduleAutoSync(8000);
+    return;
+  }
+
+  const pill = document.getElementById('pending-pill');
+  try {
+    isSyncing = true;
+    if (pill) pill.textContent = 'Sync…';
+
+    if (relSaveTimer) {
+      clearTimeout(relSaveTimer);
+      relSaveTimer = null;
+      await saveRelevamiento(
+        {
+          activeSheet: appState.relevamiento.activeSheet,
+          collapsedSectors: appState.relevamiento.collapsedSectors,
+          filters: appState.relevamiento.filters,
+          meta: appState.relevamiento.meta,
+          env: appState.relevamiento.env,
+          clauses: appState.relevamiento.clauses,
+          closing: appState.relevamiento.closing
+        },
+        true
+      );
+    }
+
+    const freshState = await loadFullState();
+    await syncAllToGoogle({
+      state: freshState,
+      config: freshState.config,
+      mode: 'auto'
+    });
+
+    appState = await loadFullState();
+    updatePhotoSyncBadgesInPlace();
+    if (appState.relevamiento.activeSheet === 5) {
+      renderSyncLinks();
+    }
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    setSaveStatus(`SYNC ${hh}:${mm}`, 'saved');
+    await updatePendingIndicator();
+  } catch (_err) {
+    // Fallo silencioso en segundo plano (ej. señal débil); reintenta en el próximo ciclo
+    appState = await loadFullState();
+    await updatePendingIndicator();
+  } finally {
+    isSyncing = false;
+  }
 }
 
 async function handleSyncClick() {
@@ -1098,6 +1208,7 @@ async function handleSyncClick() {
     const result = await syncAllToGoogle({
       state: appState,
       config: cfg,
+      mode: 'full',
       onProgress: ({ percent, message }) => {
         if (progressFill) progressFill.style.width = `${percent}%`;
         if (progressText) progressText.textContent = message;
@@ -1130,8 +1241,27 @@ async function handleSyncClick() {
 // ==================== EVENT DELEGATION ====================
 function bindEvents() {
   // Conectividad en tiempo real
-  window.addEventListener('online', () => updateConnectivityIndicator());
+  window.addEventListener('online', () => {
+    updateConnectivityIndicator();
+    scheduleAutoSync(3000);
+  });
   window.addEventListener('offline', () => updateConnectivityIndicator());
+
+  document.getElementById('cfg-auto-sync')?.addEventListener('change', async (ev) => {
+    const enabled = Boolean(ev.target.checked);
+    const saved = await saveConfig({
+      ...(appState.config || {}),
+      autoSync: enabled
+    });
+    appState.config = saved;
+    if (enabled) {
+      scheduleAutoSync(2000);
+      showFeedback('sync-feedback', 'Auto-sincronización en segundo plano activada.', 'success');
+    } else {
+      if (autoSyncTimer) clearTimeout(autoSyncTimer);
+      showFeedback('sync-feedback', 'Auto-sincronización pausada. Usá el botón manual cuando quieras subir.', 'warning');
+    }
+  });
 
   // Click delegation global
   document.addEventListener('click', async (ev) => {
@@ -1777,6 +1907,12 @@ async function initApp() {
   }
   bindEvents();
   registerServiceWorker();
+  if (!autoSyncInterval) {
+    autoSyncInterval = setInterval(() => {
+      runAutoSyncIfReady();
+    }, 90000);
+  }
+  scheduleAutoSync(12000);
 }
 
 initApp();

@@ -1,4 +1,4 @@
-// Compresión de imágenes en cliente mediante Canvas API (máx. 1600px de lado mayor, JPEG calidad 0.8)
+// Compresión de imágenes en cliente mediante Canvas API (máx. 2048px de lado mayor, JPEG calidad 0.85)
 
 async function decodeImageSource(file) {
   if (typeof createImageBitmap === 'function') {
@@ -27,7 +27,7 @@ async function decodeImageSource(file) {
   });
 }
 
-export async function compressImageFile(file, { maxSide = 1600, quality = 0.8 } = {}) {
+export async function compressImageFile(file, { maxSide = 2048, quality = 0.85 } = {}) {
   const decoded = await decodeImageSource(file);
   try {
     const srcW = decoded.width;

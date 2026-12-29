@@ -110,8 +110,12 @@ export async function initDatabase() {
       key: 'gas',
       gasUrl: '',
       authToken: '',
-      batchSize: 2
+      batchSize: 2,
+      autoSync: true
     });
+  } else if (typeof cfg.autoSync === 'undefined') {
+    cfg.autoSync = true;
+    await db.config.put(cfg);
   }
 
   return rel;
@@ -136,8 +140,10 @@ export async function loadFullState() {
     key: 'gas',
     gasUrl: '',
     authToken: '',
-    batchSize: 2
+    batchSize: 2,
+    autoSync: true
   };
+  if (typeof config.autoSync === 'undefined') config.autoSync = true;
 
   return { relevamiento, equipos, fotosByEquipo, config };
 }
@@ -346,12 +352,15 @@ export async function countPendingSync() {
 }
 
 export async function getConfig() {
-  return (await db.config.get('gas')) || {
+  const cfg = (await db.config.get('gas')) || {
     key: 'gas',
     gasUrl: '',
     authToken: '',
-    batchSize: 2
+    batchSize: 2,
+    autoSync: true
   };
+  if (typeof cfg.autoSync === 'undefined') cfg.autoSync = true;
+  return cfg;
 }
 
 export async function saveConfig(cfg) {
@@ -359,7 +368,8 @@ export async function saveConfig(cfg) {
     key: 'gas',
     gasUrl: (cfg.gasUrl || '').trim(),
     authToken: (cfg.authToken || '').trim(),
-    batchSize: Math.max(1, Math.min(5, Number(cfg.batchSize) || 2))
+    batchSize: Math.max(1, Math.min(5, Number(cfg.batchSize) || 2)),
+    autoSync: cfg.autoSync !== false
   };
   await db.config.put(record);
   return record;

@@ -397,12 +397,17 @@
 
         <h3 class="sub-heading">Sincronización con Google Drive y Sheets</h3>
         <div class="sync-panel">
-          <p class="field-hint" style="margin-bottom: var(--space-md);">
-            Durante la inspección todo se guarda exclusivamente en <strong>IndexedDB</strong> en este dispositivo. Cuando disponga de conexión, presione el botón para subir datos y fotografías en lotes pequeños hacia Google Drive y Google Sheets.
+          <p class="field-hint" style="margin-bottom: var(--space-sm);">
+            Todo se guarda primero en <strong>IndexedDB</strong>. Con la auto-sincronización activa, los cambios y fotos se suben solos apenas hay señal; el botón manual además guarda el <strong>reporte HTML y respaldo JSON final</strong> en Google Drive.
           </p>
 
+          <label class="choice-item" style="margin-bottom: var(--space-sm); padding: 8px 10px; min-height: 40px;">
+            <input type="checkbox" id="cfg-auto-sync" checked>
+            <span style="font-size:0.875rem;">Auto-sincronizar en segundo plano cuando haya conexión (cada ~20 s tras cambios / cada 90 s)</span>
+          </label>
+
           <div class="btn-row">
-            <button type="button" class="btn" id="btn-sync-google">Sincronizar con Google Drive y Sheets</button>
+            <button type="button" class="btn" id="btn-sync-google">Sincronizar y generar reporte final en Drive</button>
           </div>
 
           <div class="sync-progress-wrap" id="sync-progress-wrap" hidden>
